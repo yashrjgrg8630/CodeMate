@@ -66,9 +66,10 @@ async function send<T>(path: string, init: RequestInit, retried: boolean): Promi
       headers,
       credentials: "include",
     });
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Unknown fetch error";
     throw new ApiError(
-      "Could not reach the CodeMate backend. Please check your connection or start the backend server.",
+      `The request failed before a response could be read: ${reason}. This may indicate a network or CORS error; check the browser Network panel for the HTTP status.`,
       0,
       "NETWORK_ERROR",
     );
