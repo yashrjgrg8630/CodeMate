@@ -42,6 +42,9 @@ authenticated backend session and account data is persisted by the API. Resume u
 `.txt`, `.md`, and selectable-text `.pdf` files up to 10 MB. PDF text is extracted in the browser;
 scanned/image-only PDFs and DOCX files are not supported.
 
+Production builds use the deployed CodeMate API and prepare the TanStack SPA shell in `dist` for
+Antideploy's static hosting.
+
 ## Built with
 
 - TanStack Start
