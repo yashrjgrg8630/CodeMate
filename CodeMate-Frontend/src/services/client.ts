@@ -5,6 +5,9 @@ const AUTH_NO_REFRESH = new Set([
   "/api/auth/refresh",
 ]);
 
+const PRODUCTION_FRONTEND_HOSTNAME = "codemate-ai.antideploy.app";
+const PRODUCTION_API_URL = "https://codemateproject.antideploy.app";
+
 export function getApiBaseUrl(): string {
   if (typeof window !== "undefined") {
     // In browser on localhost / 127.0.0.1, always use same-origin window.location.origin
@@ -16,6 +19,9 @@ export function getApiBaseUrl(): string {
     }
     const configured = import.meta.env["VITE_API_URL"];
     if (configured) return configured.replace(/\/+$/, "");
+    if (window.location.hostname === PRODUCTION_FRONTEND_HOSTNAME) {
+      return PRODUCTION_API_URL;
+    }
     return window.location.origin;
   }
   const configured = import.meta.env["VITE_API_URL"];

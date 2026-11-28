@@ -43,7 +43,9 @@ authenticated backend session and account data is persisted by the API. Resume u
 scanned/image-only PDFs and DOCX files are not supported.
 
 Production builds use the deployed CodeMate API and prepare the TanStack SPA shell in `dist` for
-Antideploy's static hosting.
+Antideploy's static hosting. The `codemate-ai.antideploy.app` frontend falls back to
+`https://codemateproject.antideploy.app` when `VITE_API_URL` is not injected by the static host;
+an explicitly configured `VITE_API_URL` still takes precedence.
 
 ## Built with
 
