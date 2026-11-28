@@ -481,7 +481,7 @@ function InterviewPage() {
               </div>
               <div>
                 <p className="text-sm font-semibold">CodeMate Interview</p>
-                <p className="text-[11px] text-white/45">
+                <p className="text-[11px] text-white/75">
                   {settings.domain} · {settings.difficulty}
                 </p>
               </div>
@@ -492,7 +492,7 @@ function InterviewPage() {
                 <span className="font-mono tabular-nums">
                   {phase === "ending" ? formatTime(elapsedSeconds) : formatTime(timeRemaining)}
                 </span>
-                <span className="hidden text-white/35 sm:inline">
+                <span className="hidden text-white/75 sm:inline">
                   / {settings.durationMinutes}:00
                 </span>
               </div>
@@ -537,7 +537,7 @@ function InterviewPage() {
                     : "Technical interview"}
               </p>
               <h1 className="mt-3 font-display text-2xl font-medium sm:text-3xl">AI Interviewer</h1>
-              <p className="mt-2 text-sm text-white/55">{statusText}</p>
+              <p className="mt-2 text-sm text-white/80">{statusText}</p>
 
               <div
                 className="mt-8 flex h-10 items-center justify-center gap-1.5"
@@ -559,7 +559,7 @@ function InterviewPage() {
                   );
                 })}
               </div>
-              <p className="mt-1 text-[11px] text-white/35">
+              <p className="mt-1 text-[11px] text-white/75">
                 {phase === "connecting"
                   ? "Waiting for secure voice connection…"
                   : muted
@@ -578,13 +578,13 @@ function InterviewPage() {
 
               {phase === "connecting" ? (
                 <div className="mt-8 flex flex-col items-center gap-3">
-                  <div className="flex items-center gap-2 text-xs text-white/50">
+                  <div className="flex items-center gap-2 text-xs text-white/75">
                     <LoaderCircle className="size-4 animate-spin" />
                     Allow microphone access if your browser asks
                   </div>
                   <Button
                     variant="ghost"
-                    className="text-white/55 hover:text-white"
+                    className="text-white/80 hover:text-white"
                     onClick={cancelConnection}
                   >
                     Cancel
@@ -598,7 +598,7 @@ function InterviewPage() {
                 <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
                   <div>
                     <p className="text-sm font-medium">Live transcript</p>
-                    <p className="text-[10px] text-white/40">Speech recognition captions</p>
+                    <p className="text-[10px] text-white/75">Speech recognition captions</p>
                   </div>
                   <Button
                     variant="ghost"
@@ -612,7 +612,7 @@ function InterviewPage() {
                 </div>
                 <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                   {transcript.length === 0 ? (
-                    <p className="pt-8 text-center text-xs text-white/35">
+                    <p className="pt-8 text-center text-xs text-white/75">
                       The live transcript will appear here as you speak.
                     </p>
                   ) : (
@@ -692,7 +692,7 @@ function InterviewPage() {
                 </Button>
               ) : null}
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-white/35">
+            <div className="flex items-center gap-2 text-[10px] text-white/75">
               <span
                 className={`size-1.5 rounded-full ${muted ? "bg-amber-400" : "bg-emerald-400"}`}
               />

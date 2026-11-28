@@ -10,7 +10,7 @@
   --secondary: #eef1ed;
   --secondary-foreground: #303933;
   --muted: #eff1ee;
-  --muted-foreground: #68716d;
+  --muted-foreground: #59645d;
   --accent: #eaf0eb;
   --accent-foreground: #1d3826;
   --border: rgba(26, 43, 35, 0.11);
@@ -26,8 +26,8 @@
   --ws-surface: #ffffff;
   --ws-surface-soft: #f8f9f6;
   --ws-ink: #1a1d21;
-  --ws-muted: #68716d;
-  --ws-soft: #89918c;
+  --ws-muted: #59645d;
+  --ws-soft: #626c65;
   --ws-line: rgba(26, 43, 35, 0.11);
   --ws-line-strong: rgba(26, 43, 35, 0.16);
   --ws-green: #1a6b3c;
@@ -1543,6 +1543,12 @@
   color: var(--ws-muted);
 }
 
+.workspace-shell .benchmark-status-message,
+.workspace-shell .benchmark-error > div > p:last-child,
+.workspace-shell .benchmark-empty-copy {
+  font-size: 13px;
+}
+
 .workspace-shell .benchmark-runtime-values strong,
 .workspace-shell .benchmark-summary-value,
 .workspace-shell .benchmark-series-row {
@@ -2236,6 +2242,368 @@
 .workspace-shell button.bg-foreground:disabled {
   border-color: #e2e8e2;
   background: #e8eee8;
-  color: #87918a;
+  color: var(--ws-muted);
   box-shadow: none;
+}
+
+.workspace-shell .workspace-nav-group__label {
+  color: var(--ws-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.workspace-shell .workspace-topbar__root,
+.workspace-shell .workspace-topbar__slash,
+.workspace-shell .workspace-nav-item__icon {
+  color: var(--ws-soft);
+}
+
+.workspace-shell .workspace-topbar__crumbs {
+  font-size: 13px;
+}
+
+.workspace-shell .workspace-page-header__eyebrow,
+.workspace-shell .dashboard-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.workspace-shell .task-feedback {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 700px) {
+  .workspace-shell .analyzer-line-numbers pre,
+  .workspace-shell .analyzer-textarea {
+    font-size: 12px !important;
+  }
+}
+
+.workspace-shell .dashboard-section-heading > p,
+.workspace-shell .dashboard-tool-link__description,
+.workspace-shell .dashboard-activity-item__detail,
+.workspace-shell .dashboard-readiness__intro,
+.workspace-shell .dashboard-empty-activity p:not(.dashboard-empty-activity__title),
+.workspace-shell .dashboard-readiness-empty > span {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspace-shell .dashboard-tool-link__description {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.workspace-shell .dashboard-tool-link__arrow,
+.workspace-shell .dashboard-clear-button,
+.workspace-shell .dashboard-activity-item__time,
+.workspace-shell .dashboard-activity-item__delete,
+.workspace-shell .dashboard-readiness-row__topic,
+.workspace-shell .dashboard-readiness-row__score {
+  color: var(--ws-muted);
+}
+
+.workspace-shell .dashboard-clear-button,
+.workspace-shell .dashboard-activity-item__time,
+.workspace-shell .dashboard-readiness-row__score {
+  font-size: 12px;
+}
+
+.workspace-shell .dashboard-activity-item {
+  padding-block: 8px;
+}
+
+.workspace-shell .dashboard-activity-item__title,
+.workspace-shell .dashboard-activity-item__detail {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.workspace-shell .dashboard-activity-item__title {
+  font-size: 13px;
+}
+
+.workspace-shell .dashboard-readiness-row__topic {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 12px;
+}
+
+.workspace-shell .analyzer-line-numbers,
+.workspace-shell .analyzer-statusbar,
+.workspace-shell .analyzer-state,
+.workspace-shell .optimizer-file-state,
+.workspace-shell .optimizer-empty-hint,
+.workspace-shell .optimizer-candidate-index {
+  color: var(--ws-muted);
+}
+
+.workspace-shell .analyzer-heading__eyebrow,
+.workspace-shell .analyzer-diagnostics__eyebrow,
+.workspace-shell .analyzer-empty__eyebrow,
+.workspace-shell .analyzer-optimization__eyebrow,
+.workspace-shell .analyzer-statusbar,
+.workspace-shell .analyzer-state {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspace-shell .career-empty-report > div:nth-child(2) > p:last-child {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspace-shell .analyzer-run-button:disabled,
+.workspace-shell .career-generate-button:disabled,
+.workspace-shell .dsa-journey-generate-button:disabled,
+.workspace-shell .optimizer-generate-button:disabled {
+  border-color: #d7ded8 !important;
+  background: #e8eee8 !important;
+  color: var(--ws-muted) !important;
+  box-shadow: none !important;
+}
+
+.workspace-shell .optimizer-page {
+  --optimizer-soft: var(--ws-soft);
+}
+
+.workspace-shell .optimizer-eyebrow,
+.workspace-shell .optimizer-file,
+.workspace-shell .optimizer-file-state,
+.workspace-shell .optimizer-editor-heading > div > p,
+.workspace-shell .optimizer-editor-heading > div > span,
+.workspace-shell .optimizer-editor-footer,
+.workspace-shell .optimizer-baseline,
+.workspace-shell .optimizer-result-state,
+.workspace-shell .optimizer-result-count {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspace-shell .optimizer-source-actions > p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspace-shell .optimizer-editor-heading > div > span,
+.workspace-shell .optimizer-editor-footer i,
+.workspace-shell .optimizer-baseline strong,
+.workspace-shell .optimizer-baseline code,
+.workspace-shell .optimizer-complexity-pair small,
+.workspace-shell .optimizer-candidate-metrics small,
+.workspace-shell .optimizer-candidate-index {
+  color: var(--ws-soft);
+}
+
+.workspace-shell .career-page {
+  --career-soft: var(--ws-soft);
+}
+
+.workspace-shell .career-intelligence-badge,
+.workspace-shell .career-step-number,
+.workspace-shell .career-input-heading > div > p,
+.workspace-shell .career-description-editor > footer,
+.workspace-shell .career-dropzone-browse,
+.workspace-shell .career-supported-formats,
+.workspace-shell .career-privacy-note,
+.workspace-shell .career-attach-jd,
+.workspace-shell .career-section-kicker,
+.workspace-shell .career-plan-summary {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspace-shell .career-description-textarea::placeholder,
+.workspace-shell .workspace-content :is(input, textarea)::placeholder {
+  color: var(--ws-soft) !important;
+  opacity: 1;
+}
+
+.workspace-shell .career-description-editor > footer > span.is-over-limit {
+  color: #8a3026;
+}
+
+.workspace-shell .dsa-journey-page-heading > div > p:last-child,
+.workspace-shell .dsa-journey-section-heading > p,
+.workspace-shell .dsa-journey-field > small,
+.workspace-shell .dsa-journey-overview-title p:last-child,
+.workspace-shell .dsa-journey-progress-caption,
+.workspace-shell .dsa-journey-overview-stats span,
+.workspace-shell .dsa-stage-card-meta,
+.workspace-shell .dsa-stage-card-footer,
+.workspace-shell .dsa-stage-card-summary,
+.workspace-shell .dsa-stage-dialog-overline,
+.workspace-shell .dsa-stage-dialog-meta,
+.workspace-shell .dsa-stage-dialog-description {
+  color: var(--ws-muted);
+}
+
+.workspace-shell .dsa-journey-eyebrow,
+.workspace-shell .dsa-journey-kicker {
+  color: var(--ws-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.workspace-shell .dsa-journey-section-heading > p {
+  font-size: 14px;
+}
+
+.workspace-shell .dsa-journey-field > small,
+.workspace-shell .dsa-stage-card-meta,
+.workspace-shell .dsa-stage-card-footer,
+.workspace-shell .dsa-stage-highlights > span,
+.workspace-shell .dsa-stage-status,
+.workspace-shell .dsa-journey-overview-stats span,
+.workspace-shell .dsa-stage-dialog-overline,
+.workspace-shell .dsa-stage-dialog-meta {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspace-shell .dsa-stage-highlights > span {
+  color: var(--ws-muted);
+}
+
+.workspace-shell .dsa-stage-status,
+.workspace-shell .dsa-stage-status.is-complete,
+.workspace-shell .dsa-journey-finish,
+.workspace-shell .dsa-journey-start {
+  color: var(--ws-green-dark);
+}
+
+.workspace-shell .dsa-journey-field input:focus-visible,
+.workspace-shell .dsa-journey-field [data-slot="select-trigger"]:focus-visible {
+  border-color: var(--ws-green);
+  outline-color: rgba(26, 107, 60, 0.28);
+}
+
+.workspace-shell .progress-workspace {
+  --progress-subtle: var(--ws-soft);
+  --progress-lime: #4c6a37;
+  --progress-violet: #4f6252;
+  --progress-ivory: #725938;
+}
+
+.workspace-shell .progress-eyebrow,
+.workspace-shell .progress-range-select > span {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspace-shell .progress-metric-heading,
+.workspace-shell .progress-metric-value > span,
+.workspace-shell .progress-metric-card > p,
+.workspace-shell .progress-panel-heading > div > p:last-child,
+.workspace-shell .progress-period-note,
+.workspace-shell .progress-average,
+.workspace-shell .progress-activity-footer,
+.workspace-shell .progress-usage-item > div,
+.workspace-shell .progress-usage-empty,
+.workspace-shell .progress-refresh-indicator,
+.workspace-shell .progress-dna-card-heading small,
+.workspace-shell .progress-dna-insufficient {
+  color: var(--ws-muted);
+}
+
+.workspace-shell .progress-dna-card-heading strong,
+.workspace-shell .progress-dna-card-heading > b,
+.workspace-shell .progress-usage-heading h3,
+.workspace-shell .progress-usage-item strong,
+.workspace-shell .progress-metric-value strong,
+.workspace-shell .progress-panel-heading h2 {
+  color: var(--ws-ink);
+}
+
+.workspace-shell .progress-usage-panel {
+  border-color: var(--ws-line);
+}
+
+.workspace-shell .progress-usage-heading > svg,
+.workspace-shell .progress-dna-icon {
+  color: var(--ws-green);
+}
+
+.workspace-shell .progress-metric-heading,
+.workspace-shell .progress-metric-card > p,
+.workspace-shell .progress-usage-item > div,
+.workspace-shell .progress-usage-empty,
+.workspace-shell .progress-refresh-indicator,
+.workspace-shell .progress-dna-card-heading small,
+.workspace-shell .progress-dna-insufficient {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.workspace-shell .progress-period-note,
+.workspace-shell .progress-average {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.workspace-shell .progress-metric-card > p {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.workspace-shell .workspace-content small,
+.workspace-shell .workspace-content [class*="text-[8px]"],
+.workspace-shell .workspace-content [class*="text-[9px]"],
+.workspace-shell .workspace-content [class*="text-[10px]"],
+.workspace-shell .workspace-content [class*="text-[11px]"],
+.workspace-shell .workspace-content [class~="text-xs"] {
+  font-size: 12px !important;
+  line-height: 1.45;
+}
+
+.workspace-shell .workspace-content [class*="__description"],
+.workspace-shell .workspace-content [class*="-description"],
+.workspace-shell .workspace-content [class*="__hint"],
+.workspace-shell .workspace-content [class*="-hint"] {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspace-shell .workspace-content .text-muted-foreground,
+.workspace-shell .workspace-content [class*="text-muted-foreground/"] {
+  color: var(--ws-muted) !important;
+}
+
+.workspace-shell .workspace-sidebar [class*="text-sidebar-foreground/"] {
+  color: var(--ws-muted) !important;
+}
+
+.workspace-shell :is(button, input, select, textarea):disabled,
+.workspace-shell [aria-disabled="true"] {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.workspace-shell [role="option"] {
+  color: var(--ws-ink);
+}
+
+.workspace-shell [role="option"][data-highlighted],
+.workspace-shell [role="option"][data-state="checked"] {
+  background: var(--ws-green-soft);
+  color: var(--ws-ink);
+}
+
+.workspace-shell [role="tooltip"] {
+  border: 1px solid var(--ws-line-strong);
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+}
+
+.workspace-shell table :is(th, td) {
+  color: var(--ws-ink);
+}
+
+.workspace-shell table th,
+.workspace-shell table td {
+  border-color: var(--ws-line);
 }
