@@ -272,6 +272,32 @@ describe("units", () => {
     ).toBe(404);
   });
 
+  it("preserves Gemini HTTP status and message when statusText is empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify({ error: { message: "API key not valid." } }),
+          { status: 403, statusText: "" },
+        ),
+    );
+
+    const transport = new SdkGeminiTransport("test-key");
+    await expect(
+      transport.generate({
+        model: "gemini-flash-lite-latest",
+        system: "Return an answer.",
+        prompt: "Say ready.",
+        maxOutputTokens: 64,
+        temperature: 0,
+        timeoutMs: 1_000,
+      }),
+    ).rejects.toMatchObject({
+      code: "AI_CREDENTIALS_INVALID",
+      status: 502,
+    });
+  });
+
   it("loadEnv reports every problem and treats blanks as unset", () => {
     expect(() => loadEnv({ NODE_ENV: "test" })).toThrow(
       /DATABASE_URL[\s\S]*FRONTEND_ORIGIN[\s\S]*JWT_ACCESS_SECRET[\s\S]*GEMINI_API_KEY/,

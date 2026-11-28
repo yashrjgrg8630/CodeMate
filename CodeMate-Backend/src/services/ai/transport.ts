@@ -59,12 +59,61 @@ function safeErrorMessage(message: string): string {
     .slice(0, 300);
 }
 
+const wrappedFetches = new WeakSet<typeof fetch>();
+
+function installGeminiFetchStatusText(): void {
+  const currentFetch = globalThis.fetch;
+  if (wrappedFetches.has(currentFetch)) return;
+
+  const wrappedFetch: typeof fetch = async (input, init) => {
+    const response = await currentFetch(input, init);
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    if (
+      response.ok ||
+      response.statusText ||
+      !url.startsWith("https://generativelanguage.googleapis.com/")
+    ) {
+      return response;
+    }
+
+    let providerMessage: string | undefined;
+    try {
+      const body = (await response.clone().json()) as {
+        error?: { message?: unknown };
+      };
+      if (typeof body.error?.message === "string") {
+        providerMessage = safeErrorMessage(body.error.message).replace(
+          /[\r\n]+/g,
+          " ",
+        );
+      }
+    } catch {
+      providerMessage = undefined;
+    }
+
+    return new Response(response.body, {
+      status: response.status,
+      statusText: `HTTP ${response.status}${providerMessage ? `: ${providerMessage}` : ""}`,
+      headers: response.headers,
+    });
+  };
+  wrappedFetches.add(wrappedFetch);
+  globalThis.fetch = wrappedFetch;
+}
+
 export function providerErrorStatus(err: unknown): number | undefined {
   if (typeof err !== "object" || err === null) return undefined;
   const status = "status" in err ? err.status : undefined;
   if (typeof status === "number") return status;
   if (!(err instanceof Error)) return undefined;
 
+  const httpStatus = /HTTP\s+(\d{3})\b/i.exec(err.message);
+  if (httpStatus?.[1]) return Number(httpStatus[1]);
   if (
     /too many requests|rate.?limit|quota|resource[_ ]exhausted/i.test(
       err.message,
@@ -89,6 +138,7 @@ export class SdkGeminiTransport implements GeminiTransport {
   private readonly client: GoogleGenAI;
 
   constructor(apiKey: string) {
+    installGeminiFetchStatusText();
     this.client = new GoogleGenAI({
       apiKey,
       httpOptions: { retryOptions: { attempts: 3 } },
