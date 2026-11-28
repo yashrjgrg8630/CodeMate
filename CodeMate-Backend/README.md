@@ -44,7 +44,7 @@ Production: `npm run build && npm start` (reads `.env` via `--env-file`; set `NO
 ## Environment
 
 See `.env.example` (every variable is documented). Required: `DATABASE_URL`, `FRONTEND_ORIGIN`, `JWT_ACCESS_SECRET` (≥32 chars), `GEMINI_API_KEY`. Live voice interviews use `GEMINI_LIVE_MODEL` (defaults to `gemini-3.8-live`) and require that the key has access to Gemini Live. The backend provisions a single-use, short-lived, configuration-locked token for each authenticated call; the browser connects using Gemini Live's `v1alpha` API, and the long-lived API key never reaches the browser.
-`GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`, verified with structured JSON output and sandboxed code execution. Use a model available to your key that supports both features.
+`GEMINI_MODEL` defaults to `gemini-flash-lite-latest`. All text and code-execution features use Gemini; `GEMINI_EXEC_MODEL` may select a separate Gemini model for code execution.
 Google OAuth is optional: leave `GOOGLE_*` blank to disable it (`/api/auth/google` then returns 404).
 
 ## API
@@ -82,7 +82,7 @@ Additive fields (ignored by old code): `BenchmarkResult.notes`, `DSARoadmap.id`.
 * **Never trusting the model for facts the server can compute**: ids are server-assigned, scores are clamped, bug line numbers are clamped to the code,
   skill levels / match score / category shares / trust score / improvement % / "overall" interview score are derived deterministically from the numbers.
 * **Prompt-injection hygiene**: user code, job descriptions, resumes and answers are wrapped in tags and declared untrusted in the system prompt.
-* **Verification and benchmarking run real code** using Gemini's sandboxed Python *code-execution* tool, never on this server. An OpenAI-compatible provider with a configured Gemini fallback routes execution requests through Gemini; providers without code execution are rejected instead of treating generated text as measured output. Only executed stdout's final JSON line is trusted; model prose is ignored.
+* **Verification and benchmarking run real code** using Gemini's sandboxed Python *code-execution* tool, never on this server. Only executed stdout's final JSON line is trusted; model prose is ignored.
 * **Limits & observability**: per-feature token caps and timeouts, per-user requests/minute plus a rolling 24h quota, and one `AiCallLog` row per call (model, tokens, latency, cost, ok/error).
   Cost uses `GEMINI_COST_PER_MTOK_*` from env; update them to current pricing.
 

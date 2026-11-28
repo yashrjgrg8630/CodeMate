@@ -11,7 +11,7 @@ import {
 } from "../src/schemas/domain.js";
 import { createCtx, exec, fixtures, json, PY_CODE, resetDb, signup, type Ctx, type ErrorBody } from "./helpers.js";
 import { AppError } from "../src/lib/errors.js";
-import { FallbackTransport, type GenerateResponse } from "../src/services/ai/transport.js";
+import type { GenerateResponse } from "../src/services/ai/transport.js";
 import { AIService } from "../src/services/ai/ai-service.js";
 import { runBenchmark } from "../src/services/benchmark.js";
 
@@ -338,25 +338,16 @@ describe("POST /api/benchmark", () => {
     expect(await ctx.db.benchmark.count()).toBe(0);
   });
 
-  it("routes code execution through a real execution-capable fallback", async () => {
+  it("runs code execution with the configured Gemini execution model", async () => {
     const { o } = await setup();
     const user = await ctx.db.user.findUniqueOrThrow({ where: { email: "ada@example.com" } });
-    const primaryCalls: string[] = [];
-    const primary = {
-      supportsCodeExecution: false,
-      generate: async () => {
-        primaryCalls.push("called");
-        throw new Error("The text-only provider must not run code.");
-      },
-    };
     const ai = new AIService(
-      ctx.env,
-      new FallbackTransport(primary, ctx.transport, "gemini-exec-test"),
+      { ...ctx.env, GEMINI_EXEC_MODEL: "gemini-exec-test" },
+      ctx.transport,
       ctx.db,
     );
 
     await runBenchmark({ db: ctx.db, ai }, user.id, { candidateId: o.recommendedId });
-    expect(primaryCalls).toHaveLength(0);
     expect(ctx.transport.callsFor("benchmark two implementations")[0]?.model).toBe("gemini-exec-test");
   });
 

@@ -155,7 +155,7 @@ export class SdkGeminiTransport implements GeminiTransport {
         throw new AppError(
           504,
           "AI_TIMEOUT",
-          "The AI service took too long to respond. Please try again.",
+          "Gemini took too long to respond. This feature could not be completed. Please try again.",
         );
       const status = providerErrorStatus(err);
       const errorMessage =
@@ -207,214 +207,15 @@ export class SdkGeminiTransport implements GeminiTransport {
       throw new AppError(
         502,
         "AI_UNAVAILABLE",
-        "The AI service is temporarily unavailable.",
+        "Gemini is temporarily unavailable, so this feature could not be completed. Please try again.",
       );
-    }
-  }
-}
-
-export class OpenAICompatibleTransport implements GeminiTransport {
-  readonly supportsCodeExecution = false;
-  private readonly baseUrl: string;
-  private readonly apiKey: string;
-
-  constructor(baseUrl: string, apiKey: string) {
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
-    this.apiKey = apiKey;
-  }
-
-  async generate(req: GenerateRequest): Promise<GenerateResponse> {
-    try {
-      const schemaInstruction = req.jsonSchema
-        ? `\n\nReturn ONLY a valid JSON object strictly matching this JSON Schema (no markdown fences, no commentary):\n${JSON.stringify(req.jsonSchema)}`
-        : req.codeExecution
-          ? `\n\nEvaluate the test cases carefully and output the final JSON object as the LAST line of your response.`
-          : "";
-
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: req.model,
-          messages: [
-            { role: "system", content: `${req.system}${schemaInstruction}` },
-            { role: "user", content: req.prompt },
-          ],
-          temperature: req.temperature,
-          max_tokens: req.maxOutputTokens,
-          top_p: 0.9,
-          stream: false,
-          reasoning_effort: "high",
-        }),
-        signal: signalForRequest(req.signal, req.timeoutMs),
-      });
-
-      if (!response.ok) {
-        const errText = await response.text().catch(() => "");
-        const err = new Error(
-          `HTTP ${response.status}: ${errText.slice(0, 200)}`,
-        ) as Error & {
-          status?: number;
-        };
-        err.status = response.status;
-        throw err;
-      }
-
-      const payload = (await response.json()) as {
-        choices?: Array<{
-          message?: { content?: string | null };
-          finish_reason?: string;
-        }>;
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      };
-
-      const choice = payload.choices?.[0];
-      const text = choice?.message?.content ?? "";
-      return {
-        text,
-        codeOutputs: req.codeExecution ? [text] : [],
-        inputTokens: payload.usage?.prompt_tokens ?? 0,
-        outputTokens: payload.usage?.completion_tokens ?? 0,
-        finishReason: choice?.finish_reason,
-      };
-    } catch (err) {
-      if (req.signal?.aborted) {
-        throw new AppError(409, "AI_CANCELLED", "The benchmark was cancelled.");
-      }
-      if (isAbort(err)) {
-        throw new AppError(
-          504,
-          "AI_TIMEOUT",
-          "The AI service took too long to respond. Please try again.",
-        );
-      }
-      const status = providerErrorStatus(err);
-      const errorMessage =
-        err instanceof Error
-          ? err.message.slice(0, 300)
-          : "Unknown provider error";
-      logger.warn("ai.provider_error", {
-        model: req.model,
-        status,
-        errorName: err instanceof Error ? err.name : "unknown",
-        errorMessage,
-      });
-
-      if (status === 429) {
-        const isBillingLimit =
-          /plan credits|payment method|spend limit|quota|billing/i.test(
-            errorMessage,
-          );
-        throw new AppError(
-          503,
-          "AI_RATE_LIMITED",
-          isBillingLimit
-            ? `Modal endpoint billing/spend limit reached: ${errorMessage.replace(/^HTTP 429:\s*/i, "")}`
-            : "The AI endpoint rate limit has been reached. Please wait a moment and try again.",
-          undefined,
-          { "Retry-After": "15" },
-        );
-      }
-      if (status === 503 || /no upstreams/i.test(errorMessage)) {
-        throw new AppError(
-          503,
-          "AI_BUSY",
-          "The AI model endpoint is temporarily busy or starting up. Please try again.",
-          undefined,
-          { "Retry-After": "10" },
-        );
-      }
-      if (status === 401 || status === 403) {
-        throw new AppError(
-          502,
-          "AI_CREDENTIALS_INVALID",
-          "The AI endpoint rejected the configured credentials.",
-        );
-      }
-      throw new AppError(
-        502,
-        "AI_UNAVAILABLE",
-        "The AI service is temporarily unavailable.",
-      );
-    }
-  }
-}
-
-export class FallbackTransport implements GeminiTransport {
-  readonly supportsCodeExecution: boolean;
-
-  constructor(
-    private readonly primary: GeminiTransport,
-    private readonly fallback: GeminiTransport,
-    private readonly fallbackModel: string,
-  ) {
-    this.supportsCodeExecution =
-      primary.supportsCodeExecution || fallback.supportsCodeExecution;
-  }
-
-  async generate(req: GenerateRequest): Promise<GenerateResponse> {
-    if (req.codeExecution && !this.primary.supportsCodeExecution) {
-      return this.fallback.generate({ ...req, model: this.fallbackModel });
-    }
-
-    try {
-      return await this.primary.generate(req);
-    } catch (err) {
-      const isRecoverable =
-        err instanceof AppError &&
-        (err.code === "AI_RATE_LIMITED" ||
-          err.code === "AI_BUSY" ||
-          err.code === "AI_TIMEOUT" ||
-          err.code === "AI_UNAVAILABLE" ||
-          err.code === "AI_CREDENTIALS_INVALID") &&
-        (!req.codeExecution || this.fallback.supportsCodeExecution);
-
-      if (isRecoverable) {
-        logger.warn("ai.primary_failed_switching_to_fallback", {
-          originalModel: req.model,
-          fallbackModel: this.fallbackModel,
-          originalError: err.message,
-        });
-        const fallbackReq: GenerateRequest = {
-          ...req,
-          model: this.fallbackModel,
-        };
-        return await this.fallback.generate(fallbackReq);
-      }
-      throw err;
     }
   }
 }
 
 export function createTransport(env: Env): GeminiTransport {
-  if (env.AI_PROVIDER === "openai-compatible") {
-    const baseUrl = env.OPENAI_BASE_URL;
-    const apiKey =
-      env.OPENAI_API_KEY ??
-      (env.MODAL_PROXY_TOKEN_ID && env.MODAL_PROXY_TOKEN_SECRET
-        ? `${env.MODAL_PROXY_TOKEN_ID}.${env.MODAL_PROXY_TOKEN_SECRET}`
-        : undefined);
-    if (!baseUrl || !apiKey) {
-      throw new Error(
-        "OPENAI_BASE_URL and either OPENAI_API_KEY or MODAL_PROXY_TOKEN_ID + MODAL_PROXY_TOKEN_SECRET are required when AI_PROVIDER=openai-compatible",
-      );
-    }
-    const primary = new OpenAICompatibleTransport(baseUrl, apiKey);
-    if (env.GEMINI_API_KEY) {
-      const fallback = new SdkGeminiTransport(env.GEMINI_API_KEY);
-      return new FallbackTransport(
-        primary,
-        fallback,
-        env.GEMINI_EXEC_MODEL ?? env.GEMINI_MODEL,
-      );
-    }
-    return primary;
-  }
   if (!env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is required when AI_PROVIDER=gemini");
+    throw new Error("GEMINI_API_KEY is required");
   }
   return new SdkGeminiTransport(env.GEMINI_API_KEY);
 }

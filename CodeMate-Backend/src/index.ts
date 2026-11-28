@@ -17,11 +17,8 @@ const db = createPrisma(env.DATABASE_URL);
 const ai = new AIService(env, createTransport(env), db);
 const app = createApp({ env, db, ai });
 
-const activeModel =
-  env.AI_PROVIDER === "openai-compatible" ? env.OPENAI_MODEL : env.GEMINI_MODEL;
-
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: "0.0.0.0" }, (info) => {
-  logger.info("server.listening", { port: info.port, provider: env.AI_PROVIDER, model: activeModel });
+  logger.info("server.listening", { port: info.port, provider: "gemini", model: env.GEMINI_MODEL });
 });
 
 async function shutdown(signal: string): Promise<void> {

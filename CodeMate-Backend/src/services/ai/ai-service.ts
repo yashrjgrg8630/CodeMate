@@ -71,8 +71,7 @@ export class AIService {
     const jsonSchema = toGeminiSchema(opts.schema);
     let prompt = opts.prompt;
 
-    const model =
-      this.env.AI_PROVIDER === "openai-compatible" ? this.env.OPENAI_MODEL : this.env.GEMINI_MODEL;
+    const model = this.env.GEMINI_MODEL;
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const res = await this.call(
@@ -97,7 +96,7 @@ export class AIService {
       logger.warn("ai.invalid_output", { feature: opts.feature, attempt, reason: failure.reason, finishReason: res.finishReason });
       prompt = `${opts.prompt}\n\nYour previous reply was rejected (${failure.reason}). Reply again with ONLY a complete JSON object that satisfies the schema.`;
     }
-    throw new AppError(502, "AI_BAD_RESPONSE", "The AI service returned an unusable response. Please try again.");
+    throw new AppError(502, "AI_BAD_RESPONSE", "Gemini returned an unusable response. Please try again.");
   }
 
   /**
@@ -109,16 +108,13 @@ export class AIService {
       throw new AppError(
         501,
         "CODE_EXECUTION_UNAVAILABLE",
-        "The configured AI provider does not execute code. Configure Gemini sandbox execution to run verification or benchmarks.",
+        "Gemini code execution is unavailable, so verification or benchmarking cannot run.",
       );
     }
 
     let prompt = opts.prompt;
 
-    const execModel =
-      this.env.AI_PROVIDER === "openai-compatible"
-        ? this.env.OPENAI_MODEL
-        : (this.env.GEMINI_EXEC_MODEL ?? this.env.GEMINI_MODEL);
+    const execModel = this.env.GEMINI_EXEC_MODEL ?? this.env.GEMINI_MODEL;
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const res = await this.call(
@@ -151,7 +147,7 @@ export class AIService {
       }
       prompt = `${opts.prompt}\n\nThe previous run did not print a valid final JSON line. Fix the script, run it again, and make the LAST line printed to stdout the required JSON object.`;
     }
-    throw new AppError(502, "AI_BAD_RESPONSE", "The code-execution run did not produce a usable result. Please try again.");
+    throw new AppError(502, "AI_BAD_RESPONSE", "Gemini code execution did not produce a usable result. Please try again.");
   }
 
   /** Counts AI calls by this user in the last 24h (used for the daily quota). */

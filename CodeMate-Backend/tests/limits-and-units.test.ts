@@ -12,6 +12,7 @@ import {
   aiRoadmapSchema,
 } from "../src/services/ai/schemas.js";
 import {
+  createTransport,
   providerErrorStatus,
   SdkGeminiTransport,
 } from "../src/services/ai/transport.js";
@@ -234,6 +235,20 @@ describe("units", () => {
     expect(requestBodies[1]).toContain("Return JSON matching this schema");
     expect(requestBodies[1]).not.toContain("responseJsonSchema");
     expect(requestBodies[1]).toContain("application/json");
+  });
+
+  it("uses Gemini even when legacy non-Gemini provider settings are present", () => {
+    const env = testEnv({
+      AI_PROVIDER: "openai-compatible",
+      OPENAI_BASE_URL: "https://example.invalid/v1",
+      OPENAI_API_KEY: "unused",
+      MODAL_PROXY_TOKEN_ID: "unused",
+      MODAL_PROXY_TOKEN_SECRET: "unused",
+    });
+
+    const transport = createTransport(env);
+    expect(transport).toBeInstanceOf(SdkGeminiTransport);
+    expect(transport.supportsCodeExecution).toBe(true);
   });
 
   it("recognizes HTTP statuses wrapped by the Gemini SDK", () => {
