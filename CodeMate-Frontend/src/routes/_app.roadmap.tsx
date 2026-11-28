@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Route as RouteIcon, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
+  getLatestRoadmap,
   generateRoadmap,
   updateRoadmapProblem,
   updateRoadmapTask,
@@ -54,21 +55,29 @@ const TARGET_ROLES = [
   "Other",
 ] as const;
 
+const ROADMAP_QUERY_KEY = ["roadmap", "latest"] as const;
+
 function RoadmapPage() {
+  const queryClient = useQueryClient();
+  const roadmapQuery = useQuery({
+    queryKey: ROADMAP_QUERY_KEY,
+    queryFn: getLatestRoadmap,
+    refetchOnMount: "always",
+  });
   const [targetRole, setTargetRole] = useState("Software Engineer");
   const [customRole, setCustomRole] = useState("");
   const [preparationLevel, setPreparationLevel] = useState("Intermediate");
   const [duration, setDuration] = useState("12");
   const [durationUnit, setDurationUnit] = useState<RoadmapDurationUnit>("weeks");
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
-  const [data, setData] = useState<DSARoadmap | null>(null);
+  const data = roadmapQuery.data ?? null;
   const generate = useBackgroundTask<DSARoadmap>("roadmap-generate");
 
   const updateProblem = useMutation({
     mutationFn: (input: { roadmapId: string; problemId: string; completed: boolean }) =>
       updateRoadmapProblem(input.roadmapId, input.problemId, { completed: input.completed }),
     onSuccess: (result, input) =>
-      setData((roadmap) =>
+      queryClient.setQueryData<DSARoadmap | null>(ROADMAP_QUERY_KEY, (roadmap) =>
         roadmap?.id !== input.roadmapId
           ? roadmap
           : {
@@ -93,7 +102,7 @@ function RoadmapPage() {
     mutationFn: (input: { roadmapId: string; taskId: string; completed: boolean }) =>
       updateRoadmapTask(input.roadmapId, input.taskId, input.completed),
     onSuccess: (result, input) =>
-      setData((roadmap) =>
+      queryClient.setQueryData<DSARoadmap | null>(ROADMAP_QUERY_KEY, (roadmap) =>
         roadmap?.id !== input.roadmapId
           ? roadmap
           : {
@@ -156,6 +165,7 @@ function RoadmapPage() {
 
   function generateCurrentRoadmap() {
     if (!durationValid || !roleValid || generate.isPending) return;
+    void queryClient.cancelQueries({ queryKey: ROADMAP_QUERY_KEY });
     generate.run(() =>
       generateRoadmap({
         targetRole: effectiveRole,
@@ -163,7 +173,7 @@ function RoadmapPage() {
         durationValue: parsedDuration,
         durationUnit,
       }).then((roadmap) => {
-        setData(roadmap);
+        queryClient.setQueryData(ROADMAP_QUERY_KEY, roadmap);
         setSelectedStageId(null);
         return roadmap;
       }),
@@ -293,7 +303,17 @@ function RoadmapPage() {
           </div>
         </form>
 
-        {generate.isPending ? (
+        {roadmapQuery.isLoading && !generate.isPending ? (
+          <InlineTaskFeedback state="pending" label="Loading your roadmap…" />
+        ) : roadmapQuery.isError && !generate.isError ? (
+          <InlineTaskFeedback
+            state="error"
+            message={`Could not load your saved roadmap: ${roadmapQuery.error.message}`}
+            onRetry={() => {
+              void roadmapQuery.refetch();
+            }}
+          />
+        ) : generate.isPending ? (
           <InlineTaskFeedback state="pending" label="Generating roadmap…" />
         ) : generate.isError ? (
           <InlineTaskFeedback
@@ -306,7 +326,11 @@ function RoadmapPage() {
         ) : null}
       </section>
 
-      {!data && !generate.isPending && !generate.isError ? (
+      {!data &&
+      !roadmapQuery.isLoading &&
+      !roadmapQuery.isError &&
+      !generate.isPending &&
+      !generate.isError ? (
         <EmptyState
           icon={<RouteIcon className="size-5 text-primary" />}
           title="Your DSA journey starts here"
