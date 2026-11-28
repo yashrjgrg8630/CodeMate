@@ -81,6 +81,13 @@ export function createApp(deps: AppDeps): Hono<AppBindings> {
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404));
 
   app.onError((err, c) => {
+    const origin = c.req.header("origin");
+    if (origin && isAllowedOrigin(origin)) {
+      c.header("Access-Control-Allow-Origin", origin);
+      c.header("Access-Control-Allow-Credentials", "true");
+      c.header("Vary", "Origin");
+    }
+
     if (err instanceof AppError) {
       for (const [k, v] of Object.entries(err.headers ?? {})) c.header(k, v);
       return c.json(

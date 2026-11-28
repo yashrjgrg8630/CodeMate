@@ -217,6 +217,16 @@ describe("CSRF origin guard", () => {
     expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
     expect(res.headers.get("access-control-allow-credentials")).toBe("true");
   });
+
+  it("includes CORS headers on API errors so the frontend can read them", async () => {
+    const s = await signup(ctx);
+    const r = await s.post<ErrorBody>("/api/analysis", {});
+
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe("VALIDATION_ERROR");
+    expect(r.res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+    expect(r.res.headers.get("access-control-allow-credentials")).toBe("true");
+  });
 });
 
 describe("Google OAuth", () => {

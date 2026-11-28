@@ -52,6 +52,13 @@ function signalForRequest(
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
+function safeErrorMessage(message: string): string {
+  return message
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+    .replace(/(key=)[^&\s]+/gi, "$1[redacted]")
+    .slice(0, 300);
+}
+
 export function providerErrorStatus(err: unknown): number | undefined {
   if (typeof err !== "object" || err === null) return undefined;
   const status = "status" in err ? err.status : undefined;
@@ -160,16 +167,26 @@ export class SdkGeminiTransport implements GeminiTransport {
       const status = providerErrorStatus(err);
       const errorMessage =
         err instanceof Error
-          ? err.message
-              .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
-              .replace(/(key=)[^&\s]+/gi, "$1[redacted]")
-              .slice(0, 300)
+          ? safeErrorMessage(err.message)
           : "Unknown provider error";
+      const cause = err instanceof Error ? err.cause : undefined;
+      const causeMessage =
+        cause instanceof Error
+          ? safeErrorMessage(cause.message)
+          : typeof cause === "string"
+            ? safeErrorMessage(cause)
+            : undefined;
       logger.warn("ai.provider_error", {
         model: req.model,
         status,
         errorName: err instanceof Error ? err.name : "unknown",
         errorMessage,
+        ...(causeMessage
+          ? {
+              causeName: cause instanceof Error ? cause.name : "unknown",
+              causeMessage,
+            }
+          : {}),
       });
 
       if (status === 429) {
