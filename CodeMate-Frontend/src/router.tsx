@@ -1,4 +1,4 @@
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ApiError } from "./services/client";
@@ -6,10 +6,6 @@ import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
-    queryCache: new QueryCache({
-      onError: (error) =>
-        toast.error(error instanceof ApiError ? error.message : "Could not load data."),
-    }),
     mutationCache: new MutationCache({
       onError: (error) =>
         toast.error(error instanceof ApiError ? error.message : "The request failed."),

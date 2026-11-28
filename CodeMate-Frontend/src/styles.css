@@ -2616,11 +2616,6 @@
   background: rgba(117, 92, 40, 0.12);
 }
 
-.auth-loading {
-  color: #a6b0a7;
-  font-size: 13px;
-}
-
 @keyframes auth-enter {
   from {
     opacity: 0;

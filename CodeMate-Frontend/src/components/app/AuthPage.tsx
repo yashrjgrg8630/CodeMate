@@ -20,8 +20,6 @@ interface AuthPageProps {
   oauthError?: string;
   sessionInvalid?: boolean;
   sessionExpired?: boolean;
-  connectionError?: string;
-  onRetryConnection?: () => void;
   onAuthenticated?: () => void;
 }
 
@@ -39,8 +37,6 @@ export function AuthPage({
   oauthError,
   sessionInvalid = false,
   sessionExpired = false,
-  connectionError,
-  onRetryConnection,
   onAuthenticated,
 }: AuthPageProps) {
   const isSignup = mode === "signup";
@@ -143,16 +139,6 @@ export function AuthPage({
     window.location.assign(getGoogleOAuthUrl(returnTo));
   }
 
-  if (!onAuthenticated && existingUserQuery.isPending) {
-    return (
-      <main className="auth-page grid min-h-screen place-items-center px-5">
-        <p className="auth-loading" role="status">
-          Checking your CodeMate session…
-        </p>
-      </main>
-    );
-  }
-
   return (
     <main className="auth-page min-h-screen">
       <div className="auth-page__depth" aria-hidden="true" />
@@ -223,17 +209,6 @@ export function AuthPage({
           </div>
 
           <div className="auth-form-panel">
-            {connectionError ? (
-              <div className="auth-message auth-message--error" role="alert">
-                <p>{connectionError}</p>
-                {onRetryConnection ? (
-                  <button type="button" className="auth-inline-action" onClick={onRetryConnection}>
-                    Retry connection
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-
             {sessionExpired ? (
               <div className="auth-message auth-message--notice" role="status">
                 Your session expired. Sign in again to continue.
@@ -247,7 +222,7 @@ export function AuthPage({
               </div>
             ) : null}
 
-            {sessionInvalid && !sessionExpired && !connectionError ? (
+            {sessionInvalid && !sessionExpired ? (
               <p className="auth-session-note">
                 {isSignup
                   ? "Create an account to continue to your workspace."

@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { LoadingState } from "@/components/app/shared";
 import { AuthPage } from "@/components/app/AuthPage";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
 import { getCurrentUser, logout } from "@/services/authService";
@@ -186,35 +185,11 @@ export function AppShell() {
 
   const currentLabel = ROUTE_LABELS[pathname] || "Workspace";
 
-  if (userQuery.isPending) {
-    return (
-      <div className="relative grid min-h-screen place-items-center p-6">
-        <AmbientCanvas />
-        <div className="relative z-10">
-          <LoadingState label="Connecting to CodeMate backend…" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!userQuery.data) {
-    if (userQuery.isError) {
-      return (
-        <AuthPage
-          redirectTo={pathname}
-          connectionError={
-            userQuery.error instanceof Error
-              ? userQuery.error.message
-              : "Could not verify your connection to the backend."
-          }
-          onRetryConnection={() => void userQuery.refetch()}
-        />
-      );
-    }
+  if (userQuery.data === null) {
     return (
       <AuthPage
         redirectTo={pathname}
-        sessionInvalid={userQuery.data === null}
+        sessionInvalid
         sessionExpired={sessionExpired}
         onAuthenticated={() => setSessionExpired(false)}
       />
@@ -306,22 +281,26 @@ export function AppShell() {
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                  <span className="hidden lg:inline-flex items-center gap-2 px-2 text-xs font-medium text-zinc-300">
-                    <span className="max-w-[160px] truncate">{userQuery.data.name}</span>
-                  </span>
+                  {userQuery.data ? (
+                    <>
+                      <span className="hidden lg:inline-flex items-center gap-2 px-2 text-xs font-medium text-zinc-300">
+                        <span className="max-w-[160px] truncate">{userQuery.data.name}</span>
+                      </span>
 
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => logoutMutation.mutate()}
-                    disabled={logoutMutation.isPending}
-                    className="h-7 rounded-full text-xs"
-                  >
-                    <LogOut className="size-3.5 sm:mr-1" />
-                    <span className="hidden sm:inline">
-                      {logoutMutation.isPending ? "Signing out…" : "Sign out"}
-                    </span>
-                  </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => logoutMutation.mutate()}
+                        disabled={logoutMutation.isPending}
+                        className="h-7 rounded-full text-xs"
+                      >
+                        <LogOut className="size-3.5 sm:mr-1" />
+                        <span className="hidden sm:inline">
+                          {logoutMutation.isPending ? "Signing out…" : "Sign out"}
+                        </span>
+                      </Button>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </div>
