@@ -9,6 +9,7 @@ export function PageHeader({
   title,
   description,
   actions,
+  eyebrow,
 }: {
   title: string;
   description: string;
@@ -16,14 +17,13 @@ export function PageHeader({
   eyebrow?: string | undefined;
 }) {
   return (
-    <div className="flex flex-col gap-3 pb-5 border-b border-white/[0.06] md:flex-row md:items-end md:justify-between">
-      <div className="space-y-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
-          {title}
-        </h1>
-        <p className="max-w-2xl text-sm text-zinc-400 leading-relaxed">{description}</p>
+    <div className="workspace-page-header">
+      <div className="workspace-page-header__copy">
+        {eyebrow ? <p className="workspace-page-header__eyebrow">{eyebrow}</p> : null}
+        <h1>{title}</h1>
+        <p>{description}</p>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
+      {actions ? <div className="workspace-page-header__actions">{actions}</div> : null}
     </div>
   );
 }
@@ -44,20 +44,20 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "group relative rounded-xl border border-white/[0.075] bg-[#0e1117]/90 p-5 transition-colors duration-200 hover:border-white/[0.14]",
+        "workspace-stat-card group relative rounded-xl border p-5 transition-colors duration-200",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1.5 min-w-0">
-          <p className="font-code text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+          <p className="workspace-stat-card__label font-code text-[11px] font-medium uppercase tracking-wider">
             {label}
           </p>
-          <p className="metric text-3xl font-semibold text-white">{value}</p>
-          {hint ? <p className="text-xs text-zinc-400 truncate">{hint}</p> : null}
+          <p className="workspace-stat-card__value metric text-3xl font-semibold">{value}</p>
+          {hint ? <p className="workspace-stat-card__hint text-xs truncate">{hint}</p> : null}
         </div>
         {icon ? (
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors group-hover:text-emerald-400">
+          <div className="workspace-stat-card__icon flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors">
             {icon}
           </div>
         ) : null}
@@ -75,12 +75,12 @@ export function InlineTaskFeedback({
   state: "pending" | "success" | "error";
   label?: string;
   message?: string;
-  onRetry?: () => void;
+  onRetry?: (() => void) | undefined;
 }) {
   if (state === "pending") {
     return (
       <div className="task-feedback task-feedback--pending" role="status" aria-live="polite">
-        <CodeMateMark size={17} tone="dark" />
+        <CodeMateMark size={17} tone="light" />
         <span className="task-feedback__track" aria-hidden="true">
           <span />
         </span>
@@ -122,10 +122,7 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div className="space-y-3">
       {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton
-          key={i}
-          className="h-20 w-full rounded-2xl border border-white/[0.06] bg-white/[0.03]"
-        />
+        <Skeleton key={i} className="workspace-loading-skeleton h-20 w-full rounded-xl border" />
       ))}
     </div>
   );
@@ -143,15 +140,15 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] backdrop-blur-xl px-6 py-14 text-center">
+    <div className="workspace-empty-state flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
       {icon ? (
-        <div className="flex size-11 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.05] text-emerald-400 shadow-inner">
+        <div className="workspace-empty-state__icon flex size-11 items-center justify-center rounded-xl border">
           {icon}
         </div>
       ) : null}
       <div className="space-y-1">
-        <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>
-        <p className="max-w-md text-sm text-muted-foreground leading-relaxed">{description}</p>
+        <h3 className="font-display text-base font-semibold">{title}</h3>
+        <p className="max-w-md text-sm leading-relaxed">{description}</p>
       </div>
       {action ? <div className="pt-1">{action}</div> : null}
     </div>
@@ -160,16 +157,16 @@ export function EmptyState({
 
 export function RequestError({ onRetry }: { onRetry: () => void }) {
   return (
-    <EmptyState
-      title="Could not load this page"
-      description="The backend request failed. Check the connection and try again."
-      action={
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="size-3.5" />
-          Try again
-        </Button>
-      }
-    />
+    <div className="workspace-request-error" role="alert">
+      <div>
+        <p className="workspace-request-error__title">Could not load this feature</p>
+        <p>The request failed. Check your connection and try again.</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        <RefreshCw className="size-3.5" />
+        Try again
+      </Button>
+    </div>
   );
 }
 
@@ -198,11 +195,11 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#07090d]/90 text-[#e6edf3] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
+        "workspace-code-block group relative overflow-hidden rounded-xl border text-[#e6edf3]",
         className,
       )}
     >
-      <div className="flex items-center justify-between border-b border-white/[0.07] bg-white/[0.025] px-4 py-2.5">
+      <div className="workspace-code-block__toolbar flex items-center justify-between border-b px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <div className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-white/15" />
@@ -214,7 +211,7 @@ export function CodeBlock({
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-code text-[11px] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+          className="workspace-code-block__copy inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-code text-[11px] transition-colors"
           aria-label="Copy code"
         >
           {copied ? (

@@ -308,7 +308,7 @@ function InterviewPage() {
   return (
     <>
       {phase === "setup" ? (
-        <main className="mx-auto max-w-6xl space-y-8 pb-10">
+        <main className="workspace-interview-page mx-auto max-w-6xl space-y-8 pb-10">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary">
@@ -322,47 +322,48 @@ function InterviewPage() {
                 scripts, text answers, or code editor.
               </p>
             </div>
-            <Badge variant="outline" className="hidden gap-2 sm:flex">
+            <Badge
+              variant="outline"
+              className="workspace-interview-service-badge hidden gap-2 sm:flex"
+            >
               <Radio className="size-3.5 text-primary" />
               Gemini Live
             </Badge>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-            <section className="relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#0b1115] p-8 text-white shadow-2xl sm:p-10">
-              <div
-                className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-emerald-400/10 blur-3xl"
-                aria-hidden="true"
-              />
+            <section className="workspace-interview-intro relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-2xl p-8 sm:p-10">
               <div className="relative">
-                <Badge className="border border-emerald-300/20 bg-emerald-300/10 text-emerald-100 hover:bg-emerald-300/10">
+                <Badge className="workspace-interview-intro__badge">
                   <AudioLines className="mr-1.5 size-3.5" />
                   Live speech-to-speech
                 </Badge>
-                <div className="mt-10 flex size-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-[0_0_60px_rgba(52,211,153,0.12)]">
-                  <Sparkles className="size-7 text-emerald-200" />
+                <div className="workspace-interview-intro__mark mt-10 flex size-16 items-center justify-center rounded-2xl">
+                  <Sparkles className="size-7" />
                 </div>
                 <h2 className="mt-7 max-w-lg font-display text-3xl font-medium leading-tight">
                   Think out loud.
                   <br />
-                  <span className="text-emerald-200">Get a real conversation.</span>
+                  <span className="workspace-interview-intro__accent">
+                    Get a real conversation.
+                  </span>
                 </h2>
-                <p className="mt-4 max-w-md text-sm leading-relaxed text-white/60">
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
                   The interviewer listens to your reasoning, asks follow-ups based on what you
                   actually say, and builds feedback from the complete call.
                 </p>
               </div>
-              <div className="relative grid grid-cols-3 gap-3 border-t border-white/10 pt-6 text-xs text-white/65">
+              <div className="workspace-interview-intro__facts relative grid grid-cols-3 gap-3 border-t pt-6 text-xs">
                 <div className="space-y-1">
-                  <Volume2 className="mb-2 size-4 text-emerald-200" />
+                  <Volume2 className="mb-2 size-4" />
                   Natural voice
                 </div>
                 <div className="space-y-1">
-                  <Radio className="mb-2 size-4 text-emerald-200" />
+                  <Radio className="mb-2 size-4" />
                   Adaptive follow-ups
                 </div>
                 <div className="space-y-1">
-                  <CheckCircle2 className="mb-2 size-4 text-emerald-200" />
+                  <CheckCircle2 className="mb-2 size-4" />
                   Saved report
                 </div>
               </div>
@@ -455,7 +456,7 @@ function InterviewPage() {
                 ) : null}
 
                 <Button
-                  className="h-12 w-full rounded-xl text-sm"
+                  className="workspace-interview-start-button h-12 w-full rounded-xl text-sm"
                   onClick={() => void startInterview()}
                 >
                   <Mic className="size-4" />
@@ -472,7 +473,7 @@ function InterviewPage() {
       ) : null}
 
       {fullScreenCall ? (
-        <main className="fixed inset-0 z-[100] flex min-h-dvh flex-col overflow-hidden bg-[#070a0d] text-white">
+        <main className="workspace-interview-call fixed inset-0 z-[100] flex min-h-dvh flex-col overflow-hidden">
           <header className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-8">
             <div className="flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-xl border border-emerald-200/20 bg-emerald-200/[0.08]">
@@ -511,10 +512,6 @@ function InterviewPage() {
           </header>
 
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-5 py-8">
-            <div
-              className="pointer-events-none absolute left-1/2 top-1/2 size-[min(72vw,38rem)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-300/[0.035] blur-3xl"
-              aria-hidden="true"
-            />
             <section className="relative flex w-full max-w-2xl flex-col items-center text-center">
               <div className="relative mb-8 flex size-40 items-center justify-center sm:size-48">
                 {speaker === "interviewer" ? (
@@ -522,6 +519,7 @@ function InterviewPage() {
                 ) : null}
                 <div
                   className="relative flex size-32 items-center justify-center rounded-full border border-emerald-100/20 bg-[radial-gradient(circle_at_35%_30%,rgba(110,231,183,0.32),rgba(16,30,30,0.98)_62%)] shadow-[0_0_90px_rgba(52,211,153,0.16)] transition-transform duration-100"
+                  data-interview-orb
                   style={{
                     transform: `scale(${1 + (speaker === "candidate" ? audioLevel * 0.06 : 0)})`,
                   }}
@@ -709,7 +707,7 @@ function InterviewPage() {
       ) : null}
 
       {phase === "report" ? (
-        <main className="mx-auto max-w-5xl space-y-6 pb-10">
+        <main className="workspace-interview-page mx-auto max-w-5xl space-y-6 pb-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary">

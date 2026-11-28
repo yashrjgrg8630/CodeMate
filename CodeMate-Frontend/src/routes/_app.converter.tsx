@@ -78,7 +78,7 @@ function ConverterPage() {
   const targetLabel = LANGUAGES.find((language) => language.id === targetLanguage)?.label;
 
   return (
-    <div className="space-y-6">
+    <div className="converter-page space-y-6">
       <PageHeader
         eyebrow="Code Intelligence"
         title="Language Converter"

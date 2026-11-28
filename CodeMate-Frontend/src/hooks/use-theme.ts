@@ -1,16 +1,8 @@
 import { useEffect } from "react";
 
-export type ThemeMode = "dark";
-
 export function useTheme() {
   useEffect(() => {
-    document.documentElement.classList.add("dark");
-    window.localStorage.setItem("codemate-theme", "dark");
+    document.documentElement.classList.remove("dark");
+    window.localStorage.setItem("codemate-theme", "light");
   }, []);
-
-  return {
-    theme: "dark" as ThemeMode,
-    setTheme: (_next: ThemeMode) => {},
-    toggleTheme: () => {},
-  };
 }

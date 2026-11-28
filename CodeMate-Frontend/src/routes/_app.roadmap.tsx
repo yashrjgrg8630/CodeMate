@@ -393,9 +393,17 @@ function RoadmapPage() {
             isCurrent={data.topics.find((topic) => topic.progress < 100)?.id === selectedTopic?.id}
             resources={data.resources}
             updatePending={updateProblem.isPending}
-            updateError={failedProblemUpdate ? updateProblem.error.message : null}
+            updateError={
+              failedProblemUpdate
+                ? (updateProblem.error?.message ?? "Could not update problem completion.")
+                : null
+            }
             taskUpdatePending={updateTask.isPending}
-            taskUpdateError={failedTaskUpdate ? updateTask.error.message : null}
+            taskUpdateError={
+              failedTaskUpdate
+                ? (updateTask.error?.message ?? "Could not update task completion.")
+                : null
+            }
             onRetryProblem={
               failedProblemUpdate ? () => updateProblem.mutate(failedProblemUpdate) : null
             }

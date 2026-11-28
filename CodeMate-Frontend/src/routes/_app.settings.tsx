@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Moon } from "lucide-react";
+import { CheckCircle2, Sun } from "lucide-react";
 import { InlineTaskFeedback, PageHeader } from "@/components/app/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -92,7 +92,7 @@ function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="settings-page space-y-6">
       <PageHeader
         title="Settings"
         description="Your account and activity are backed by the CodeMate API. Workspace preferences persist across sessions."
@@ -136,11 +136,11 @@ function SettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4 text-foreground">
-              <Moon className="size-4 text-emerald-400" />
+              <Sun className="size-4 text-emerald-700" />
               <div>
-                <p className="text-sm font-medium">Obsidian Dark</p>
+                <p className="text-sm font-medium">Light workspace</p>
                 <p className="text-xs text-muted-foreground">
-                  Low-glare dark workspace theme active.
+                  A calm, light-first surface for code and interview preparation.
                 </p>
               </div>
             </div>

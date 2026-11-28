@@ -4,7 +4,9 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  Activity,
   BriefcaseBusiness,
+  Gauge,
   MessagesSquare,
   Route as RouteIcon,
   Sparkles,
@@ -73,6 +75,18 @@ const TOOLS = [
     description: "Practice a live, adaptive technical interview.",
     icon: MessagesSquare,
   },
+  {
+    to: "/benchmark",
+    label: "Benchmark",
+    description: "Measure real execution time and memory use.",
+    icon: Gauge,
+  },
+  {
+    to: "/progress",
+    label: "Progress & DNA",
+    description: "Review your practice and problem-solving patterns.",
+    icon: Activity,
+  },
 ] as const;
 
 const ACTIVITY_ICONS: Record<ActivityItem["kind"], LucideIcon> = {
@@ -129,16 +143,16 @@ function DashboardPage() {
   return (
     <div className="dashboard-page">
       <header className="dashboard-welcome">
-        <div>
+        <div className="dashboard-welcome__copy">
           <p className="dashboard-eyebrow">YOUR CODEMATE WORKSPACE</p>
           <h1>{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h1>
-          <p className="dashboard-welcome__copy">
-            Your code work and interview preparation, in one place.
+          <p className="dashboard-welcome__description">
+            Pick up where you left off, or start with a fresh problem.
           </p>
         </div>
         <Link to="/analyzer" className="dashboard-analyze-button">
           <Terminal size={17} />
-          <span>Analyze code</span>
+          <span>Start with code</span>
           <ArrowRight size={16} />
         </Link>
       </header>
@@ -151,74 +165,42 @@ function DashboardPage() {
       ) : null}
 
       {!isError && data ? (
-        <section className="dashboard-overview" aria-label="Workspace overview">
-          <article className="dashboard-primary-stat">
-            <div className="dashboard-primary-stat__heading">
-              <p>Problems analyzed</p>
-              <Terminal size={18} aria-hidden="true" />
+        <section className="dashboard-activity-overview" aria-label="Your activity at a glance">
+          {[
+            { label: "Problems analyzed", value: data.stats.problemsAnalyzed },
+            { label: "Optimizations", value: data.stats.optimizationsFound },
+            { label: "Problems solved", value: data.stats.problemsSolved },
+          ].map((stat) => (
+            <div className="dashboard-overview-stat" key={stat.label}>
+              <span>{stat.label}</span>
+              <strong className="metric">{stat.value}</strong>
             </div>
-            <p className="dashboard-primary-stat__value metric">{data.stats.problemsAnalyzed}</p>
-            <p className="dashboard-primary-stat__caption">Analyses saved to your workspace</p>
-          </article>
-
-          <div className="dashboard-supporting-stats">
-            {[
-              { label: "Bugs found", value: data.stats.bugsDetected },
-              { label: "Optimizations", value: data.stats.optimizationsFound },
-              { label: "Conversions", value: data.stats.codeConversions },
-              { label: "Problems solved", value: data.stats.problemsSolved },
-              { label: "Interview score", value: `${data.stats.interviewScore}/100` },
-            ].map((stat) => (
-              <div className="dashboard-support-stat" key={stat.label}>
-                <p>{stat.label}</p>
-                <span className="metric">{stat.value}</span>
-              </div>
-            ))}
-          </div>
+          ))}
         </section>
       ) : null}
 
       <section className="dashboard-tools-section" aria-labelledby="dashboard-tools-title">
         <div className="dashboard-section-heading">
           <div>
-            <p className="dashboard-eyebrow">PICK UP A THREAD</p>
-            <h2 id="dashboard-tools-title">Your tools</h2>
+            <p className="dashboard-eyebrow">CODEMATE TOOLKIT</p>
+            <h2 id="dashboard-tools-title">Choose a starting point</h2>
           </div>
-          <p>Choose the next step that fits your work.</p>
+          <p>Focused tools for code, career prep, and daily practice.</p>
         </div>
 
-        <div className="dashboard-tool-grid">
-          <Link to="/analyzer" className="dashboard-tool-feature">
-            <div className="dashboard-tool-feature__top">
-              <span className="dashboard-tool-feature__icon">
-                <Terminal size={21} />
+        <div className="dashboard-tool-grid" aria-label="Available CodeMate tools">
+          {TOOLS.map((tool) => (
+            <Link to={tool.to} className="dashboard-tool-link" key={tool.to}>
+              <span className="dashboard-tool-link__icon">
+                <tool.icon size={17} strokeWidth={1.8} />
               </span>
-              <ArrowUpRight size={19} />
-            </div>
-            <div className="dashboard-tool-feature__body">
-              <p className="dashboard-tool-feature__overline">START WITH THE CODE</p>
-              <h3>Code Analyzer</h3>
-              <p>Trace patterns, complexity, and bugs in a solution you’re working through.</p>
-            </div>
-            <span className="dashboard-tool-feature__action">
-              Open analyzer <ArrowRight size={15} />
-            </span>
-          </Link>
-
-          <div className="dashboard-tool-list" aria-label="More CodeMate tools">
-            {TOOLS.slice(1).map((tool) => (
-              <Link to={tool.to} className="dashboard-tool-link" key={tool.to}>
-                <span className="dashboard-tool-link__icon">
-                  <tool.icon size={17} />
-                </span>
-                <span className="dashboard-tool-link__copy">
-                  <span className="dashboard-tool-link__name">{tool.label}</span>
-                  <span className="dashboard-tool-link__description">{tool.description}</span>
-                </span>
-                <ArrowUpRight size={15} className="dashboard-tool-link__arrow" />
-              </Link>
-            ))}
-          </div>
+              <span className="dashboard-tool-link__copy">
+                <span className="dashboard-tool-link__name">{tool.label}</span>
+                <span className="dashboard-tool-link__description">{tool.description}</span>
+              </span>
+              <ArrowUpRight size={15} className="dashboard-tool-link__arrow" />
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -257,7 +239,9 @@ function DashboardPage() {
             {failedDeleteId ? (
               <InlineTaskFeedback
                 state="error"
-                message={deleteMutation.error.message}
+                message={
+                  deleteMutation.error?.message ?? "Could not delete the activity. Try again."
+                }
                 onRetry={() => deleteMutation.mutate(failedDeleteId)}
               />
             ) : null}

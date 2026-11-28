@@ -31,6 +31,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -88,12 +89,12 @@ function SidebarNavGroup({
   pathname: string;
 }) {
   return (
-    <SidebarGroup className="p-0">
-      <SidebarGroupLabel className="mb-1.5 h-auto px-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5e656d] group-data-[collapsible=icon]:hidden">
+    <SidebarGroup className="workspace-nav-group p-0">
+      <SidebarGroupLabel className="workspace-nav-group__label mb-1.5 h-auto px-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] group-data-[collapsible=icon]:hidden">
         {label}
       </SidebarGroupLabel>
       <SidebarGroupContent>
-        <SidebarMenu className="gap-1">
+        <SidebarMenu className="workspace-nav-menu gap-1">
           {items.map((item) => {
             const isActive = pathname === item.to;
             return (
@@ -103,27 +104,23 @@ function SidebarNavGroup({
                   isActive={isActive}
                   tooltip={item.label}
                   className={cn(
-                    "group/nav relative h-9 rounded-lg px-2.5 transition-[background-color,color,border-color] duration-150",
+                    "workspace-nav-item group/nav relative h-9 rounded-lg px-2.5 transition-[background-color,color,border-color] duration-150",
                     "group-data-[collapsible=icon]:!size-9 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center",
-                    isActive
-                      ? "!bg-[#132019] !text-[#f3f4f2] font-medium border border-emerald-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] hover:!bg-[#16261d]"
-                      : "text-[#8e959e] border border-transparent hover:bg-white/[0.04] hover:text-[#eef0ec]",
+                    isActive && "workspace-nav-item--active font-medium",
                   )}
                 >
                   <Link to={item.to} className="flex items-center gap-2.5">
                     {isActive ? (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-r-full bg-emerald-400 group-data-[collapsible=icon]:hidden"
+                        className="workspace-nav-item__marker absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-r-full group-data-[collapsible=icon]:hidden"
                       />
                     ) : null}
                     <item.icon
                       strokeWidth={1.75}
                       className={cn(
-                        "size-4 shrink-0 transition-[color,transform] duration-150",
-                        isActive
-                          ? "text-emerald-400"
-                          : "text-[#6e757e] group-hover/nav:text-[#d4d8dc] group-hover/nav:translate-x-[1px]",
+                        "workspace-nav-item__icon size-4 shrink-0 transition-[color,transform] duration-150",
+                        isActive && "workspace-nav-item__icon--active",
                       )}
                     />
                     <span className="truncate text-[13px] tracking-[-0.01em] group-data-[collapsible=icon]:hidden">
@@ -140,12 +137,14 @@ function SidebarNavGroup({
   );
 }
 
-function AmbientCanvas() {
-  return (
-    <div aria-hidden="true" className="workspace-ambient">
-      <div className="workspace-ambient__wash" />
-    </div>
-  );
+function SidebarRouteSync({ pathname }: { pathname: string }) {
+  const { setOpenMobile } = useSidebar();
+
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
+
+  return null;
 }
 
 export function AppShell() {
@@ -160,6 +159,14 @@ export function AppShell() {
     enabled: typeof window !== "undefined",
     retry: false,
   });
+
+  useEffect(() => {
+    if (userQuery.data === null) return;
+
+    document.documentElement.classList.remove("dark");
+    document.documentElement.classList.add("workspace-theme");
+    return () => document.documentElement.classList.remove("workspace-theme");
+  }, [userQuery.data]);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -204,55 +211,51 @@ export function AppShell() {
       <SidebarProvider
         style={
           {
-            "--sidebar-width": "15.5rem",
-            "--sidebar-width-icon": "3.75rem",
+            "--sidebar-width": "14.5rem",
+            "--sidebar-width-icon": "3.5rem",
           } as CSSProperties
         }
       >
-        <AmbientCanvas />
-
-        <Sidebar
-          collapsible="icon"
-          className="relative z-20 border-r border-white/[0.06] bg-[#0f1215]"
-        >
-          <SidebarHeader className="border-b border-white/[0.05] px-3.5 py-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-3.5">
+        <SidebarRouteSync pathname={pathname} />
+        <Sidebar collapsible="icon" className="workspace-sidebar relative z-20">
+          <SidebarHeader className="workspace-sidebar__header px-3.5 py-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-3.5">
             <Link
               to="/"
               aria-label="CodeMate AI home"
-              className="group/brand flex items-center rounded-lg px-0.5 py-0.5 transition-opacity duration-150 hover:opacity-90 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+              className="workspace-brand group/brand flex items-center rounded-lg px-0.5 py-0.5 transition-opacity duration-150 hover:opacity-90 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
             >
               <CodeMateLogo
                 size={32}
-                tone="dark"
+                tone="light"
                 subtitle="Studio Workspace"
                 className="group-data-[collapsible=icon]:hidden"
               />
               <CodeMateLogo
                 size={32}
-                tone="dark"
+                tone="light"
                 compact
                 className="hidden group-data-[collapsible=icon]:inline-flex"
               />
             </Link>
           </SidebarHeader>
 
-          <SidebarContent className="gap-6 overflow-x-hidden px-3 py-5 group-data-[collapsible=icon]:px-2">
+          <SidebarContent className="workspace-sidebar__content gap-6 overflow-x-hidden px-3 py-5 group-data-[collapsible=icon]:px-2">
             <SidebarNavGroup label="Code Intelligence" items={CODE_NAV} pathname={pathname} />
             <SidebarNavGroup label="Career & Prep" items={CAREER_NAV} pathname={pathname} />
           </SidebarContent>
 
-          <SidebarFooter className="border-t border-white/[0.05] p-3 group-data-[collapsible=icon]:px-2">
+          <SidebarFooter className="workspace-sidebar__footer p-3 group-data-[collapsible=icon]:px-2">
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   tooltip="Back to Landing"
-                  className="group/back h-9 rounded-lg px-2.5 text-[#7a828a] transition-[background-color,color] duration-150 hover:bg-white/[0.04] hover:text-[#f3f4f2] group-data-[collapsible=icon]:!size-9 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center"
+                  className="workspace-nav-item group/back h-9 rounded-lg px-2.5 transition-[background-color,color] duration-150 group-data-[collapsible=icon]:!size-9 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center"
                 >
                   <Link to="/" className="flex items-center gap-2.5">
                     <ArrowLeft
                       strokeWidth={1.75}
-                      className="size-4 shrink-0 transition-transform duration-150 group-hover/back:-translate-x-0.5"
+                      className="workspace-nav-item__icon size-4 shrink-0 transition-transform duration-150 group-hover/back:-translate-x-0.5"
                     />
                     <span className="truncate text-[12.5px] font-medium tracking-[-0.01em] group-data-[collapsible=icon]:hidden">
                       Back to Landing
@@ -264,22 +267,22 @@ export function AppShell() {
           </SidebarFooter>
         </Sidebar>
 
-        <SidebarInset className="relative z-10 bg-transparent">
+        <SidebarInset className="workspace-main relative z-10">
           <header className="workspace-topbar-wrap">
             <div className="workspace-topbar">
-              <div className="flex h-11 items-center justify-between gap-3 px-4">
+              <div className="workspace-topbar__inner flex h-14 items-center justify-between gap-3 px-4">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <SidebarTrigger className="text-zinc-300 hover:text-white" />
-                  <Separator orientation="vertical" className="h-4 bg-white/[0.12]" />
-                  <div className="flex items-center gap-2 text-xs text-zinc-400 truncate">
+                  <SidebarTrigger className="workspace-sidebar-trigger" />
+                  <Separator orientation="vertical" className="workspace-topbar__divider h-4" />
+                  <div className="workspace-topbar__crumbs flex items-center gap-2 truncate">
                     <Link
                       to="/dashboard"
-                      className="hidden sm:inline hover:text-white transition-colors"
+                      className="workspace-topbar__root hidden sm:inline transition-colors"
                     >
                       Workspace
                     </Link>
-                    <span className="hidden sm:inline text-zinc-600">/</span>
-                    <span className="font-medium text-white truncate">{currentLabel}</span>
+                    <span className="workspace-topbar__slash hidden sm:inline">/</span>
+                    <span className="workspace-topbar__current truncate">{currentLabel}</span>
                   </div>
                 </div>
 
@@ -299,7 +302,7 @@ export function AppShell() {
                   ) : null}
                   {userQuery.data ? (
                     <>
-                      <span className="hidden lg:inline-flex items-center gap-2 px-2 text-xs font-medium text-zinc-300">
+                      <span className="workspace-topbar__user hidden lg:inline-flex items-center gap-2 px-2 text-xs font-medium">
                         <span className="max-w-[160px] truncate">{userQuery.data.name}</span>
                       </span>
 
@@ -308,7 +311,7 @@ export function AppShell() {
                         size="sm"
                         onClick={() => logoutMutation.mutate()}
                         disabled={logoutMutation.isPending}
-                        className="h-7 rounded-full text-xs"
+                        className="workspace-signout h-8 rounded-md text-xs"
                       >
                         <LogOut className="size-3.5 sm:mr-1" />
                         <span className="hidden sm:inline">

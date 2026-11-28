@@ -54,11 +54,11 @@ const RANGE_OPTIONS: { value: ProgressRange; label: string }[] = [
 ];
 
 const TOOLTIP_STYLE = {
-  border: "1px solid #3b4140",
-  borderRadius: 12,
-  backgroundColor: "#1d2220",
-  color: "#f3f1e8",
-  boxShadow: "0 12px 30px rgb(0 0 0 / 24%)",
+  border: "1px solid #dfe5df",
+  borderRadius: 10,
+  backgroundColor: "#ffffff",
+  color: "#1a1d21",
+  boxShadow: "0 8px 24px rgb(20 35 26 / 10%)",
   fontSize: 12,
 };
 
@@ -178,14 +178,14 @@ function ProgressPage() {
                       data={data.activityHistory}
                       margin={{ top: 10, right: 12, bottom: 4, left: 0 }}
                     >
-                      <CartesianGrid vertical={false} stroke="#343a37" />
+                      <CartesianGrid vertical={false} stroke="#e5e9e5" />
                       <XAxis
                         dataKey="date"
                         axisLine={false}
                         tickLine={false}
                         minTickGap={28}
                         tickMargin={10}
-                        tick={{ fill: "#929a92", fontSize: 11 }}
+                        tick={{ fill: "#7b847e", fontSize: 11 }}
                         tickFormatter={formatMonth}
                       />
                       <YAxis
@@ -193,7 +193,7 @@ function ProgressPage() {
                         axisLine={false}
                         tickLine={false}
                         width={34}
-                        tick={{ fill: "#929a92", fontSize: 11 }}
+                        tick={{ fill: "#7b847e", fontSize: 11 }}
                       />
                       <Tooltip
                         contentStyle={TOOLTIP_STYLE}
@@ -203,28 +203,28 @@ function ProgressPage() {
                         dataKey="problems"
                         name="Practice"
                         stackId="a"
-                        fill="#a6c078"
+                        fill="#78946a"
                         maxBarSize={64}
                       />
                       <Bar
                         dataKey="analyses"
                         name="Analysis"
                         stackId="a"
-                        fill="#83bba7"
+                        fill="#1a6b3c"
                         maxBarSize={64}
                       />
                       <Bar
                         dataKey="optimizations"
                         name="Optimizations"
                         stackId="a"
-                        fill="#a69bc4"
+                        fill="#a5b3a5"
                         maxBarSize={64}
                       />
                       <Bar
                         dataKey="interviews"
                         name="Interviews"
                         stackId="a"
-                        fill="#d2bd8e"
+                        fill="#c59b63"
                         maxBarSize={64}
                         radius={[4, 4, 0, 0]}
                       />
@@ -248,10 +248,10 @@ function ProgressPage() {
                   active {data.activityGranularity === "day" ? "days" : "months"}
                 </span>
                 <div className="progress-chart-legend" aria-label="Activity categories">
-                  <LegendItem color="#a6c078" label="Practice" />
-                  <LegendItem color="#83bba7" label="Analysis" />
-                  <LegendItem color="#a69bc4" label="Optimizations" />
-                  <LegendItem color="#d2bd8e" label="Interviews" />
+                  <LegendItem color="#78946a" label="Practice" />
+                  <LegendItem color="#1a6b3c" label="Analysis" />
+                  <LegendItem color="#a5b3a5" label="Optimizations" />
+                  <LegendItem color="#c59b63" label="Interviews" />
                 </div>
               </div>
             ) : null}
@@ -341,14 +341,14 @@ function ProgressPage() {
                       data={data.interviewPerformance}
                       margin={{ top: 12, right: 14, bottom: 4, left: -12 }}
                     >
-                      <CartesianGrid vertical={false} stroke="#343a37" />
+                      <CartesianGrid vertical={false} stroke="#e5e9e5" />
                       <XAxis
                         dataKey="date"
                         axisLine={false}
                         tickLine={false}
                         minTickGap={24}
                         tickMargin={10}
-                        tick={{ fill: "#929a92", fontSize: 11 }}
+                        tick={{ fill: "#7b847e", fontSize: 11 }}
                         tickFormatter={formatShortDate}
                       />
                       <YAxis
@@ -357,17 +357,17 @@ function ProgressPage() {
                         axisLine={false}
                         tickLine={false}
                         width={36}
-                        tick={{ fill: "#929a92", fontSize: 11 }}
+                        tick={{ fill: "#7b847e", fontSize: 11 }}
                       />
                       <Tooltip content={<InterviewTooltip />} />
                       <Line
                         type="monotone"
                         dataKey="score"
                         name="Score"
-                        stroke="#d2bd8e"
+                        stroke="#c59b63"
                         strokeWidth={3}
-                        activeDot={{ r: 6, fill: "#d2bd8e", stroke: "#252a27", strokeWidth: 3 }}
-                        dot={{ r: 4, fill: "#d2bd8e", stroke: "#252a27", strokeWidth: 2 }}
+                        activeDot={{ r: 6, fill: "#c59b63", stroke: "#ffffff", strokeWidth: 3 }}
+                        dot={{ r: 4, fill: "#c59b63", stroke: "#ffffff", strokeWidth: 2 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>

@@ -85,7 +85,7 @@ function HistoryPage() {
       : null;
 
   return (
-    <div className="space-y-6">
+    <div className="history-page space-y-6">
       <PageHeader
         eyebrow="Code Intelligence"
         title="History & Timeline"
@@ -142,7 +142,7 @@ function HistoryPage() {
       {failedDeleteId ? (
         <InlineTaskFeedback
           state="error"
-          message={deleteMutation.error.message}
+          message={deleteMutation.error?.message ?? "Could not delete the activity. Try again."}
           onRetry={() => deleteMutation.mutate(failedDeleteId)}
         />
       ) : null}
