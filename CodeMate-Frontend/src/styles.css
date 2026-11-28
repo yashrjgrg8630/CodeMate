@@ -10027,11 +10027,28 @@
   color: #a52c3b;
 }
 
+.dsa-journey-page .task-feedback--pending {
+  color: #536b59;
+}
+
+.dsa-journey-page .task-feedback--success {
+  color: #286b3f;
+}
+
+.dsa-journey-page .task-feedback--error {
+  color: #a52c3b;
+}
+
 .dsa-stage-dialog .task-feedback__retry {
   color: #52687d;
 }
 
-.dsa-stage-dialog .task-feedback__retry:hover {
+.dsa-stage-dialog .task-feedback__retry:hover,
+.dsa-journey-page .task-feedback__retry {
+  color: #43586d;
+}
+
+.dsa-journey-page .task-feedback__retry:hover {
   color: #172f49;
 }
 
