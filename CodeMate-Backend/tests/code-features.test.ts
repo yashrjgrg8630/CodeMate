@@ -9,7 +9,7 @@ import {
   type BenchmarkResult,
   type OptimizationResult,
 } from "../src/schemas/domain.js";
-import { createCtx, exec, fixtures, json, PY_CODE, resetDb, signup, type Ctx, type ErrorBody } from "./helpers.js";
+import { createCtx, exec, fixtures, json, ORIGIN, PY_CODE, resetDb, signup, type Ctx, type ErrorBody } from "./helpers.js";
 import { AppError } from "../src/lib/errors.js";
 import type { GenerateResponse } from "../src/services/ai/transport.js";
 import { AIService } from "../src/services/ai/ai-service.js";
@@ -83,6 +83,7 @@ describe("POST /api/analysis", () => {
     ctx.transport.queue("meticulous senior code reviewer", bad, bad);
     const r = await s.post<ErrorBody>("/api/analysis", { code: PY_CODE, language: "python" });
     expect(r.status).toBe(502);
+    expect(r.res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
     expect(r.body.error.code).toBe("AI_BAD_RESPONSE");
     expect(r.body.error.message).not.toMatch(/not json|zod|schema/i);
     expect(await ctx.db.analysis.count()).toBe(0);
