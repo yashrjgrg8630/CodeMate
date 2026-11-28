@@ -10,6 +10,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProblemFilters, type ProblemFilterValues } from "@/components/roadmap/ProblemFilters";
 import { PracticeProblemRow } from "@/components/roadmap/PracticeProblemRow";
+import { InlineTaskFeedback } from "@/components/app/shared";
 import type { DSAProblem, DSATopic, LearningResource } from "@/types/domain";
 
 const EMPTY_FILTERS: ProblemFilterValues = {
@@ -28,6 +29,8 @@ export function DsaStageDialog({
   updateError,
   taskUpdatePending,
   taskUpdateError,
+  onRetryProblem,
+  onRetryTask,
   onProblemCompleted,
   onTaskCompleted,
   onOpenChange,
@@ -41,6 +44,8 @@ export function DsaStageDialog({
   updateError: string | null;
   taskUpdatePending: boolean;
   taskUpdateError: string | null;
+  onRetryProblem: (() => void) | null;
+  onRetryTask: (() => void) | null;
   onProblemCompleted: (problemId: string, completed: boolean) => void;
   onTaskCompleted: (taskId: string, completed: boolean) => void;
   onOpenChange: (open: boolean) => void;
@@ -156,9 +161,11 @@ export function DsaStageDialog({
                   ))}
                 </ul>
                 {taskUpdateError ? (
-                  <p className="dsa-detail-error" role="alert">
-                    Could not save task progress: {taskUpdateError}
-                  </p>
+                  <InlineTaskFeedback
+                    state="error"
+                    message={`Could not save task progress: ${taskUpdateError}`}
+                    onRetry={onRetryTask ?? undefined}
+                  />
                 ) : null}
               </section>
 
@@ -194,9 +201,11 @@ export function DsaStageDialog({
                   )}
                 </div>
                 {updateError ? (
-                  <p className="dsa-detail-error" role="alert">
-                    Could not save problem progress: {updateError}
-                  </p>
+                  <InlineTaskFeedback
+                    state="error"
+                    message={`Could not save problem progress: ${updateError}`}
+                    onRetry={onRetryProblem ?? undefined}
+                  />
                 ) : null}
               </section>
 

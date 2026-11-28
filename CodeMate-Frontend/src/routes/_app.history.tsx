@@ -23,6 +23,7 @@ import {
 import {
   BackendBadge,
   EmptyState,
+  InlineTaskFeedback,
   LoadingSkeleton,
   PageHeader,
   RequestError,
@@ -78,6 +79,10 @@ function HistoryPage() {
       (language === "all" || item.language === language) &&
       item.title.toLowerCase().includes(query.toLowerCase()),
   );
+  const failedDeleteId =
+    deleteMutation.isError && typeof deleteMutation.variables === "string"
+      ? deleteMutation.variables
+      : null;
 
   return (
     <div className="space-y-6">
@@ -127,6 +132,20 @@ function HistoryPage() {
 
       {isError ? <RequestError onRetry={() => void refetch()} /> : null}
       {!isError && isLoading ? <LoadingSkeleton rows={4} /> : null}
+      {clearMutation.isError ? (
+        <InlineTaskFeedback
+          state="error"
+          message={clearMutation.error.message}
+          onRetry={() => clearMutation.mutate()}
+        />
+      ) : null}
+      {failedDeleteId ? (
+        <InlineTaskFeedback
+          state="error"
+          message={deleteMutation.error.message}
+          onRetry={() => deleteMutation.mutate(failedDeleteId)}
+        />
+      ) : null}
 
       {!isError && !isLoading && items.length === 0 ? (
         <EmptyState

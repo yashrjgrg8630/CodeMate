@@ -26,6 +26,7 @@ import { LANGUAGES, type Language, type OptimizationCandidate } from "@/types/do
 import { useBackgroundTask } from "@/hooks/use-background-task";
 import { loadPreferences } from "@/hooks/use-preferences";
 import { Button } from "@/components/ui/button";
+import { InlineTaskFeedback } from "@/components/app/shared";
 import {
   Select,
   SelectContent,
@@ -493,48 +494,29 @@ function OptimizerPage() {
               <p className="optimizer-eyebrow">RESULTS</p>
               <h2 id="optimizer-results-title">Optimization candidates</h2>
             </div>
-            <span className={`optimizer-result-state${optimize.isError ? " is-error" : ""}`}>
+            <span
+              className={`optimizer-result-state${optimize.isError ? " is-error" : ""}${result && !optimize.isPending ? " is-complete" : ""}`}
+            >
               <i />
               {optimize.isPending
                 ? "GENERATING"
                 : optimize.isError
                   ? "FAILED"
                   : result
-                    ? "READY"
+                    ? "COMPLETE"
                     : "WAITING"}
             </span>
           </header>
 
           <div className="optimizer-results-body">
             {optimize.isPending ? (
-              <div
-                className="optimizer-state optimizer-pending-state"
-                role="status"
-                aria-live="polite"
-              >
-                <span className="optimizer-state-icon">
-                  <LoaderCircle size={19} className="animate-spin" />
-                </span>
-                <h3>Exploring alternatives</h3>
-                <p>Generating approaches and checking their algorithmic trade-offs.</p>
-              </div>
+              <InlineTaskFeedback state="pending" label="Generating optimizations…" />
             ) : optimize.isError ? (
-              <div className="optimizer-state optimizer-error-state" role="alert">
-                <span className="optimizer-state-icon">
-                  <Sparkles size={18} />
-                </span>
-                <h3>Couldn’t generate candidates</h3>
-                <p>{optimize.error?.message ?? "The optimization request failed."}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={generateOptimizations}
-                  disabled={!code.trim()}
-                >
-                  <RotateCcw size={14} />
-                  Retry optimization
-                </Button>
-              </div>
+              <InlineTaskFeedback
+                state="error"
+                message={optimize.error?.message ?? "The optimization request failed."}
+                onRetry={generateOptimizations}
+              />
             ) : !result ? (
               <div className="optimizer-state optimizer-empty-state">
                 <span className="optimizer-state-icon">
@@ -716,9 +698,11 @@ function OptimizerPage() {
                     </Button>
                   </div>
                   {verifyCandidateId === selectedCandidate.id && verify.isError ? (
-                    <p className="optimizer-inline-error" role="alert">
-                      {verify.error?.message ?? "Verification failed. Try again."}
-                    </p>
+                    <InlineTaskFeedback
+                      state="error"
+                      message={verify.error?.message ?? "Verification failed."}
+                      onRetry={() => verifyCandidate(selectedCandidate.id)}
+                    />
                   ) : null}
                 </div>
               </div>

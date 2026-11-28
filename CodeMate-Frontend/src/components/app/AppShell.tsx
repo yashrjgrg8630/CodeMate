@@ -35,7 +35,9 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { AuthPage } from "@/components/app/AuthPage";
+import { InlineTaskFeedback } from "@/components/app/shared";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
+import { usePendingBackgroundTaskCount } from "@/hooks/use-background-task";
 import { getCurrentUser, logout } from "@/services/authService";
 import { cn } from "@/lib/utils";
 
@@ -150,6 +152,7 @@ export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
+  const pendingTaskCount = usePendingBackgroundTaskCount();
 
   const userQuery = useQuery({
     queryKey: ["auth", "me"],
@@ -281,6 +284,19 @@ export function AppShell() {
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                  {pendingTaskCount > 0 ? (
+                    <span
+                      className="workspace-task-indicator"
+                      role="status"
+                      aria-label={`${pendingTaskCount} background task${pendingTaskCount === 1 ? "" : "s"} in progress`}
+                      title={`${pendingTaskCount} task${pendingTaskCount === 1 ? "" : "s"} in progress`}
+                    >
+                      <span className="workspace-task-indicator__line" aria-hidden="true" />
+                      {pendingTaskCount > 1 ? (
+                        <span className="pr-1 text-[10px] tabular-nums">{pendingTaskCount}</span>
+                      ) : null}
+                    </span>
+                  ) : null}
                   {userQuery.data ? (
                     <>
                       <span className="hidden lg:inline-flex items-center gap-2 px-2 text-xs font-medium text-zinc-300">
@@ -303,6 +319,15 @@ export function AppShell() {
                   ) : null}
                 </div>
               </div>
+              {logoutMutation.isError ? (
+                <div className="px-4 pb-2">
+                  <InlineTaskFeedback
+                    state="error"
+                    message={logoutMutation.error.message}
+                    onRetry={() => logoutMutation.mutate()}
+                  />
+                </div>
+              ) : null}
             </div>
           </header>
 

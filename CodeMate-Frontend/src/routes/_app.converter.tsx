@@ -22,7 +22,7 @@ import {
 import {
   CodeBlock,
   EmptyState,
-  LoadingState,
+  InlineTaskFeedback,
   BackendBadge,
   PageHeader,
 } from "@/components/app/shared";
@@ -56,6 +56,13 @@ function ConverterPage() {
   const [code, setCode] = useState(SAMPLE_CODE[initialPrefs.preferredLanguage]);
   const convert = useBackgroundTask<Awaited<ReturnType<typeof convertCode>>>("converter");
   const targetLanguages = LANGUAGES.filter((language) => language.id !== sourceLanguage);
+
+  function runConversion() {
+    if (!code.trim() || sourceLanguage === targetLanguage || convert.isPending) return;
+    convert.run(() =>
+      convertCode({ code, sourceLanguage, targetLanguage, optimizeWhileConverting }),
+    );
+  }
 
   function changeSourceLanguage(value: string) {
     const next = value as Language;
@@ -130,11 +137,7 @@ function ConverterPage() {
           </div>
           <Button
             className="mb-0.5 ml-auto"
-            onClick={() =>
-              convert.run(() =>
-                convertCode({ code, sourceLanguage, targetLanguage, optimizeWhileConverting }),
-              )
-            }
+            onClick={runConversion}
             disabled={convert.isPending || !code.trim() || sourceLanguage === targetLanguage}
           >
             {convert.isPending ? "Converting…" : "Convert"}
@@ -143,9 +146,11 @@ function ConverterPage() {
       </Card>
 
       {convert.isError ? (
-        <p className="text-xs font-medium text-destructive" role="alert">
-          {convert.error?.message ?? "Conversion failed."}
-        </p>
+        <InlineTaskFeedback
+          state="error"
+          message={convert.error?.message ?? "Conversion failed."}
+          onRetry={code.trim() && sourceLanguage !== targetLanguage ? runConversion : undefined}
+        />
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -172,7 +177,11 @@ function ConverterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 space-y-3">
-            {convert.isPending ? <LoadingState label="Translating…" /> : null}
+            {convert.isPending ? (
+              <InlineTaskFeedback state="pending" label="Converting code…" />
+            ) : convert.isSuccess ? (
+              <InlineTaskFeedback state="success" label="Conversion complete" />
+            ) : null}
             {!convert.data && !convert.isPending ? (
               <EmptyState
                 title="Nothing converted yet"

@@ -184,7 +184,16 @@ function BenchmarkPage() {
             <p className="benchmark-error-title">The benchmark could not be completed.</p>
             <p>{job?.status === "failed" ? job.error : (startError ?? pollError ?? cancelError)}</p>
           </div>
-          {jobQuery.isError && jobId ? (
+          {cancelMutation.isError && job ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => cancelMutation.mutate(job.id)}
+              disabled={cancelMutation.isPending}
+            >
+              Retry cancel
+            </Button>
+          ) : jobQuery.isError && jobId ? (
             <Button variant="outline" size="sm" onClick={() => void jobQuery.refetch()}>
               Retry status
             </Button>

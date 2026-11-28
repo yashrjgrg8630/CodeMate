@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { clearActivities, deleteActivity, getDashboard } from "@/services/progressService";
 import { getCurrentUser } from "@/services/authService";
-import { LoadingSkeleton, RequestError } from "@/components/app/shared";
+import { InlineTaskFeedback, LoadingSkeleton, RequestError } from "@/components/app/shared";
 import type { ActivityItem, DashboardData } from "@/types/domain";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -121,6 +121,10 @@ function DashboardPage() {
   });
 
   const firstName = userQuery.data?.name?.trim().split(/\s+/)[0];
+  const failedDeleteId =
+    deleteMutation.isError && typeof deleteMutation.variables === "string"
+      ? deleteMutation.variables
+      : null;
 
   return (
     <div className="dashboard-page">
@@ -242,6 +246,21 @@ function DashboardPage() {
                 ) : null}
               </div>
             </div>
+
+            {clearAllMutation.isError ? (
+              <InlineTaskFeedback
+                state="error"
+                message={clearAllMutation.error.message}
+                onRetry={() => clearAllMutation.mutate()}
+              />
+            ) : null}
+            {failedDeleteId ? (
+              <InlineTaskFeedback
+                state="error"
+                message={deleteMutation.error.message}
+                onRetry={() => deleteMutation.mutate(failedDeleteId)}
+              />
+            ) : null}
 
             {data.activity.length === 0 ? (
               <div className="dashboard-empty-activity">

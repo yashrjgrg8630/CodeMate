@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CodeBlock } from "@/components/app/shared";
+import { CodeBlock, InlineTaskFeedback } from "@/components/app/shared";
 
 export const Route = createFileRoute("/_app/analyzer")({
   head: () => ({
@@ -213,18 +213,7 @@ function AnalyzerPage() {
 
           <div className="analyzer-diagnostics__body">
             {analysis.isPending ? (
-              <div className="analyzer-progress" role="status" aria-live="polite">
-                <span className="analyzer-progress__icon">
-                  <Loader2 size={19} className="animate-spin" />
-                </span>
-                <h3>Reading your code</h3>
-                <p>Evaluating its structure, complexity, and possible issues.</p>
-                <div className="analyzer-progress__bars" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              </div>
+              <InlineTaskFeedback state="pending" label="Analyzing code…" />
             ) : analysis.isError ? (
               <div className="analyzer-error" role="alert">
                 <span className="analyzer-error__icon">

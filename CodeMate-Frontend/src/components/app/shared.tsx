@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Check, Copy, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Copy, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,24 +66,54 @@ export function StatCard({
   );
 }
 
-export function LoadingState({ label = "Working…" }: { label?: string }) {
-  return (
-    <div className="flex items-center gap-3.5 rounded-xl border border-white/[0.08] bg-[#121619]/95 px-5 py-4 text-sm text-[#f3f4f2] shadow-[0_12px_32px_rgba(0,0,0,0.36)]">
-      <div className="relative flex items-center justify-center">
-        <CodeMateMark size={30} tone="dark" />
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full border border-[#121619] bg-[#162820]"
-        >
-          <Loader2 className="size-2.5 animate-spin text-emerald-400" />
+export function InlineTaskFeedback({
+  state,
+  label,
+  message,
+  onRetry,
+}: {
+  state: "pending" | "success" | "error";
+  label?: string;
+  message?: string;
+  onRetry?: () => void;
+}) {
+  if (state === "pending") {
+    return (
+      <div className="task-feedback task-feedback--pending" role="status" aria-live="polite">
+        <CodeMateMark size={17} tone="dark" />
+        <span className="task-feedback__track" aria-hidden="true">
+          <span />
         </span>
+        <span>{label}</span>
       </div>
-      <div className="space-y-0.5">
-        <p className="font-medium text-sm text-[#f3f4f2]">{label}</p>
-        <p className="font-code text-[11px] text-[#7a828a]">
-          Running in the background — feel free to switch pages.
-        </p>
+    );
+  }
+
+  if (state === "success") {
+    return (
+      <div className="task-feedback task-feedback--success" role="status" aria-live="polite">
+        <CheckCircle2 size={14} aria-hidden="true" />
+        <span>{label}</span>
       </div>
+    );
+  }
+
+  return (
+    <div className="task-feedback task-feedback--error" role="alert">
+      <AlertCircle size={14} aria-hidden="true" />
+      <span>{message ?? "The request failed. Try again."}</span>
+      {onRetry ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="task-feedback__retry"
+          onClick={onRetry}
+        >
+          <RefreshCw size={12} aria-hidden="true" />
+          Retry
+        </Button>
+      ) : null}
     </div>
   );
 }

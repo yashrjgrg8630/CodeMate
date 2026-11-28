@@ -28,6 +28,7 @@ import {
   PracticeProblemRow,
   type PracticeProblemRowData,
 } from "@/components/roadmap/PracticeProblemRow";
+import { InlineTaskFeedback } from "@/components/app/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1157,36 +1158,15 @@ function CareerPage() {
       </p>
 
       {task.isPending ? (
-        <section className="career-analysis-progress" role="status" aria-live="polite">
-          <div className="career-analysis-progress-icon">
-            <LoaderCircle size={18} className="career-spin" />
-          </div>
-          <div className="career-analysis-progress-copy">
-            <p className="career-section-kicker">CAREER ANALYSIS IN PROGRESS</p>
-            <h2>Matching your experience to the role</h2>
-            <p>
-              The service returns the skill analysis and preparation plan together. Exact progress
-              is not available during this request.
-            </p>
-          </div>
-          <ProgressMeter progress={null} label="Career analysis progress" />
-        </section>
+        <InlineTaskFeedback state="pending" label="Matching experience to the role…" />
       ) : null}
 
       {task.isError ? (
-        <section className="career-request-error" role="alert">
-          <CircleAlert size={17} />
-          <div>
-            <strong>We couldn’t complete the career analysis.</strong>
-            <p>
-              {task.error?.message ?? "The request failed. Check your connection and try again."}
-            </p>
-          </div>
-          <Button type="button" variant="outline" onClick={runAnalysis} disabled={!canGenerate}>
-            <RotateCcw size={14} />
-            Retry
-          </Button>
-        </section>
+        <InlineTaskFeedback
+          state="error"
+          message={task.error?.message ?? "The career analysis request failed."}
+          onRetry={canGenerate ? runAnalysis : undefined}
+        />
       ) : null}
 
       {task.data ? (

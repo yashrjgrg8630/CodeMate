@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BackendBadge, EmptyState, LoadingState } from "@/components/app/shared";
+import { BackendBadge, EmptyState, InlineTaskFeedback } from "@/components/app/shared";
 import { DsaJourneyMap } from "@/components/roadmap/DsaJourneyMap";
 import { DsaStageDialog } from "@/components/roadmap/DsaStageDialog";
 
@@ -112,7 +112,6 @@ function RoadmapPage() {
             },
       ),
   });
-
   const total =
     data?.topics.reduce((count, topic) => count + topic.problems.length + topic.tasks.length, 0) ??
     0;
@@ -126,6 +125,18 @@ function RoadmapPage() {
     ) ?? 0;
   const completedStages = data?.topics.filter((topic) => topic.progress === 100).length ?? 0;
   const selectedTopic = data?.topics.find((topic) => topic.id === selectedStageId) ?? null;
+  const failedProblemUpdate =
+    updateProblem.isError &&
+    updateProblem.variables &&
+    selectedTopic?.problems.some((problem) => problem.id === updateProblem.variables?.problemId)
+      ? updateProblem.variables
+      : undefined;
+  const failedTaskUpdate =
+    updateTask.isError &&
+    updateTask.variables &&
+    selectedTopic?.tasks.some((task) => task.id === updateTask.variables?.taskId)
+      ? updateTask.variables
+      : undefined;
   const selectedStageNumber = Math.max(
     1,
     (data?.topics.findIndex((topic) => topic.id === selectedStageId) ?? 0) + 1,
@@ -143,8 +154,7 @@ function RoadmapPage() {
   const effectiveRole = targetRole === "Other" ? customRole.trim() : targetRole;
   const roleValid = effectiveRole.length >= 2 && effectiveRole.length <= 100;
 
-  function submitRoadmap(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function generateCurrentRoadmap() {
     if (!durationValid || !roleValid || generate.isPending) return;
     generate.run(() =>
       generateRoadmap({
@@ -158,6 +168,11 @@ function RoadmapPage() {
         return roadmap;
       }),
     );
+  }
+
+  function submitRoadmap(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    generateCurrentRoadmap();
   }
 
   return (
@@ -270,7 +285,7 @@ function RoadmapPage() {
             >
               <Sparkles aria-hidden="true" />
               {generate.isPending
-                ? "Building your roadmap…"
+                ? "Generating roadmap…"
                 : data
                   ? "Regenerate roadmap"
                   : "Generate roadmap"}
@@ -278,13 +293,16 @@ function RoadmapPage() {
           </div>
         </form>
 
-        {generate.isError ? (
-          <p className="dsa-journey-error" role="alert">
-            Could not generate the roadmap: {generate.error?.message ?? "Please try again."}
-          </p>
-        ) : null}
         {generate.isPending ? (
-          <LoadingState label="Building your personalized roadmap from your role, level, and timeline…" />
+          <InlineTaskFeedback state="pending" label="Generating roadmap…" />
+        ) : generate.isError ? (
+          <InlineTaskFeedback
+            state="error"
+            message={`Could not generate the roadmap: ${generate.error?.message ?? "Please try again."}`}
+            onRetry={durationValid && roleValid ? generateCurrentRoadmap : undefined}
+          />
+        ) : generate.isSuccess ? (
+          <InlineTaskFeedback state="success" label="Roadmap ready" />
         ) : null}
       </section>
 
@@ -375,9 +393,13 @@ function RoadmapPage() {
             isCurrent={data.topics.find((topic) => topic.progress < 100)?.id === selectedTopic?.id}
             resources={data.resources}
             updatePending={updateProblem.isPending}
-            updateError={updateProblem.isError ? updateProblem.error.message : null}
+            updateError={failedProblemUpdate ? updateProblem.error.message : null}
             taskUpdatePending={updateTask.isPending}
-            taskUpdateError={updateTask.isError ? updateTask.error.message : null}
+            taskUpdateError={failedTaskUpdate ? updateTask.error.message : null}
+            onRetryProblem={
+              failedProblemUpdate ? () => updateProblem.mutate(failedProblemUpdate) : null
+            }
+            onRetryTask={failedTaskUpdate ? () => updateTask.mutate(failedTaskUpdate) : null}
             onProblemCompleted={(problemId, completed) => {
               updateProblem.mutate({ roadmapId: data.id, problemId, completed });
             }}

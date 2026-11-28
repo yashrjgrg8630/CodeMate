@@ -43,11 +43,23 @@ function getSnapshot<T>(key: string): TaskState<T> {
   return (tasks.get(key) as TaskState<T>) ?? IDLE_STATE;
 }
 
+function getPendingTaskCount(): number {
+  let count = 0;
+  for (const task of tasks.values()) {
+    if (task.status === "pending") count += 1;
+  }
+  return count;
+}
+
 function subscribe(cb: () => void) {
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
   };
+}
+
+export function usePendingBackgroundTaskCount(): number {
+  return useSyncExternalStore(subscribe, getPendingTaskCount, () => 0);
 }
 
 /* ------------------------------------------------------------------ */

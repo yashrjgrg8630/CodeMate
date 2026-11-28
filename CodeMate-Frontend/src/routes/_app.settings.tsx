@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { Moon } from "lucide-react";
-import { PageHeader } from "@/components/app/shared";
+import { CheckCircle2, Moon } from "lucide-react";
+import { InlineTaskFeedback, PageHeader } from "@/components/app/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,7 +40,8 @@ export const Route = createFileRoute("/_app/settings")({
 });
 
 function SettingsPage() {
-  const { data: user } = useQuery({ queryKey: ["auth", "me"], queryFn: getCurrentUser });
+  const userQuery = useQuery({ queryKey: ["auth", "me"], queryFn: getCurrentUser });
+  const user = userQuery.data;
   useTheme();
   const { preferences, updatePreferences } = usePreferences();
   const [language, setLanguage] = useState<Language>(preferences.preferredLanguage);
@@ -49,6 +49,15 @@ function SettingsPage() {
   const [verifyByDefault, setVerifyByDefault] = useState(preferences.verifyByDefault);
   const [notifications, setNotifications] = useState(preferences.notifications);
   const [target, setTarget] = useState(String(preferences.weeklyTarget));
+  const [savedPreferenceKey, setSavedPreferenceKey] = useState<string | null>(null);
+
+  const currentPreferenceKey = JSON.stringify({
+    language,
+    autoOptimize,
+    verifyByDefault,
+    notifications,
+    weeklyTarget: Number(target),
+  });
 
   useEffect(() => {
     const saved = loadPreferences();
@@ -71,7 +80,15 @@ function SettingsPage() {
       notifications,
       weeklyTarget,
     });
-    toast.success("Preferences saved and persisted.");
+    setSavedPreferenceKey(
+      JSON.stringify({
+        language,
+        autoOptimize,
+        verifyByDefault,
+        notifications,
+        weeklyTarget,
+      }),
+    );
   }
 
   return (
@@ -102,6 +119,13 @@ function SettingsPage() {
               </Label>
               <Input id="email" type="email" value={user?.email ?? ""} readOnly />
             </div>
+            {userQuery.isError ? (
+              <InlineTaskFeedback
+                state="error"
+                message={userQuery.error.message}
+                onRetry={() => void userQuery.refetch()}
+              />
+            ) : null}
           </CardContent>
         </Card>
 
@@ -131,7 +155,13 @@ function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label className="text-xs">Preferred language</Label>
-              <Select value={language} onValueChange={(v) => setLanguage(v as Language)}>
+              <Select
+                value={language}
+                onValueChange={(v) => {
+                  setLanguage(v as Language);
+                  setSavedPreferenceKey(null);
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -148,13 +178,19 @@ function SettingsPage() {
               label="Optimize while converting"
               hint="Run the optimizer automatically on converted code."
               checked={autoOptimize}
-              onChange={setAutoOptimize}
+              onChange={(value) => {
+                setAutoOptimize(value);
+                setSavedPreferenceKey(null);
+              }}
             />
             <ToggleRow
               label="Verify optimizations"
               hint="Run equivalence checks after every optimization."
               checked={verifyByDefault}
-              onChange={setVerifyByDefault}
+              onChange={(value) => {
+                setVerifyByDefault(value);
+                setSavedPreferenceKey(null);
+              }}
             />
           </CardContent>
         </Card>
@@ -175,14 +211,20 @@ function SettingsPage() {
                 min={1}
                 max={50}
                 value={target}
-                onChange={(e) => setTarget(e.target.value)}
+                onChange={(e) => {
+                  setTarget(e.target.value);
+                  setSavedPreferenceKey(null);
+                }}
               />
             </div>
             <ToggleRow
               label="Practice reminders"
               hint="Nudge me when I fall behind the weekly target."
               checked={notifications}
-              onChange={setNotifications}
+              onChange={(value) => {
+                setNotifications(value);
+                setSavedPreferenceKey(null);
+              }}
             />
             <p className="rounded-lg border border-border/70 bg-muted/25 p-3 text-xs leading-relaxed text-muted-foreground">
               Analyses, roadmaps, history, and interview scores are associated with your signed-in
@@ -192,7 +234,13 @@ function SettingsPage() {
         </Card>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {savedPreferenceKey === currentPreferenceKey ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300" role="status">
+            <CheckCircle2 className="size-3.5" />
+            Saved
+          </span>
+        ) : null}
         <Button onClick={handleSave}>Save preferences</Button>
       </div>
     </div>

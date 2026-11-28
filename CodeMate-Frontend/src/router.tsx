@@ -1,15 +1,9 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { ApiError } from "./services/client";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
-    mutationCache: new MutationCache({
-      onError: (error) =>
-        toast.error(error instanceof ApiError ? error.message : "The request failed."),
-    }),
     defaultOptions: {
       queries: {
         staleTime: 5 * 60 * 1000,
