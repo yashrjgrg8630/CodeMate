@@ -1483,6 +1483,476 @@
   background: #f8faf7;
 }
 
+.workspace-shell .career-roadmap {
+  --career-roadmap-ink: var(--ws-ink);
+  --career-roadmap-muted: #526057;
+  --career-roadmap-line: #e1e9e1;
+  --career-roadmap-soft: #f7faf7;
+  --career-roadmap-accent: var(--ws-green);
+  padding: 24px;
+  color: var(--career-roadmap-ink);
+}
+
+.workspace-shell .career-roadmap-heading {
+  align-items: flex-start;
+  gap: 20px;
+  border-bottom-color: var(--career-roadmap-line);
+  padding-bottom: 20px;
+}
+
+.workspace-shell .career-roadmap-heading h2 {
+  color: var(--career-roadmap-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.workspace-shell .career-roadmap-heading > div:first-child > p:last-child {
+  margin: 7px 0 0;
+  color: var(--career-roadmap-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.workspace-shell .career-roadmap-duration {
+  flex: 0 0 auto;
+  color: var(--career-roadmap-muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.workspace-shell .career-practice-toolbar {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 16px 24px;
+  margin: 20px 0 0;
+  border-bottom-color: var(--career-roadmap-line);
+  padding-bottom: 18px;
+}
+
+.workspace-shell .career-practice-toolbar > div > strong {
+  color: var(--career-roadmap-ink);
+  font-size: 15px;
+}
+
+.workspace-shell .career-practice-toolbar > div > span,
+.workspace-shell .career-problem-filters label {
+  color: var(--career-roadmap-muted);
+  font-size: 12px;
+}
+
+.workspace-shell .career-problem-filters select {
+  border-color: #d3ded4;
+  background: #ffffff;
+  color: var(--career-roadmap-ink);
+  font-size: 13px;
+}
+
+.workspace-shell .career-problem-filters select:focus-visible {
+  outline-color: var(--career-roadmap-accent);
+}
+
+.workspace-shell .career-problem-filters option {
+  background: #ffffff;
+  color: var(--career-roadmap-ink);
+}
+
+.workspace-shell .career-phase-list {
+  gap: 0;
+  padding-top: 20px;
+}
+
+.workspace-shell .career-phase {
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.workspace-shell .career-phase + .career-phase {
+  margin-top: 20px;
+  border-top: 1px solid var(--career-roadmap-line);
+  padding-top: 20px;
+}
+
+.workspace-shell .career-phase-marker > span {
+  width: 32px;
+  height: 32px;
+  border-color: #d4e4d7;
+  border-radius: 9px;
+  background: #edf5ee;
+  color: #23613b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.workspace-shell .career-phase-marker > i {
+  background: linear-gradient(#c8ddcc, #e8efe8);
+}
+
+.workspace-shell .career-phase-content {
+  padding: 1px 0 2px;
+}
+
+.workspace-shell .career-phase-heading {
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.workspace-shell .career-phase-heading > div:first-child > p {
+  margin-bottom: 5px;
+  color: var(--career-roadmap-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.workspace-shell .career-phase-heading h3 {
+  color: var(--career-roadmap-ink);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-intensity {
+  justify-items: start;
+  gap: 3px;
+  border: 1px solid var(--career-roadmap-line);
+  border-radius: 8px;
+  background: var(--career-roadmap-soft);
+  padding: 7px 10px;
+}
+
+.workspace-shell .career-intensity span {
+  color: var(--career-roadmap-muted);
+  font-size: 12px;
+}
+
+.workspace-shell .career-intensity strong {
+  color: #285d3b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workspace-shell .career-phase-outcome {
+  max-width: 80ch;
+  margin: 10px 0 0;
+  color: var(--career-roadmap-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-phase-focus {
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.workspace-shell .career-phase-focus > span {
+  border-color: #dce8dd;
+  border-radius: 6px;
+  background: #f5f9f5;
+  padding: 5px 8px;
+  color: #3e5946;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-phase-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.workspace-shell .career-phase-details > section:only-child {
+  grid-column: 1 / -1;
+}
+
+.workspace-shell .career-phase-details h4 {
+  gap: 7px;
+  margin-bottom: 10px;
+  color: var(--career-roadmap-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.workspace-shell .career-phase-details h4 svg {
+  color: var(--career-roadmap-accent);
+}
+
+.workspace-shell .career-action-list,
+.workspace-shell .career-practice-list {
+  gap: 8px;
+}
+
+.workspace-shell .career-action-list > li {
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  border-color: var(--career-roadmap-line);
+  border-radius: 9px;
+  background: var(--career-roadmap-soft);
+  padding: 12px;
+}
+
+.workspace-shell .career-action-number {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid #d8e6da;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #356448;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.workspace-shell .career-action-title {
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.workspace-shell .career-action-title strong {
+  min-width: 0;
+  color: var(--career-roadmap-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-action-title > span {
+  flex: 0 0 auto;
+  color: var(--career-roadmap-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.workspace-shell .career-action-title > span svg {
+  width: 13px;
+  height: 13px;
+}
+
+.workspace-shell .career-action-list p {
+  margin-top: 6px;
+  color: var(--career-roadmap-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-action-list small {
+  margin-top: 7px;
+  color: #46564a;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-practice-list > .practice-problem-row {
+  display: block;
+  border-bottom-color: var(--career-roadmap-line);
+  padding: 7px 0;
+}
+
+.workspace-shell .career-practice-list .practice-problem-link {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 12px;
+  border-radius: 8px;
+  padding: 10px 4px;
+  color: var(--career-roadmap-ink);
+}
+
+.workspace-shell .career-practice-list a.practice-problem-link:hover {
+  background: #f6faf6;
+}
+
+.workspace-shell .career-practice-list .practice-platform-mark {
+  width: 34px;
+  height: 34px;
+  border-color: #d3e4d6;
+  border-radius: 9px;
+  background: #edf5ee;
+  color: #25613b;
+  font-size: 10px;
+}
+
+.workspace-shell .career-practice-list .practice-problem-main {
+  gap: 6px;
+}
+
+.workspace-shell .career-practice-list .practice-problem-main > strong {
+  display: block;
+  overflow: visible;
+  color: var(--career-roadmap-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-practice-list .practice-problem-tags {
+  gap: 5px;
+}
+
+.workspace-shell .career-practice-list .practice-problem-tags > span {
+  border-color: #dfe7df;
+  background: #f5f8f5;
+  padding: 4px 7px;
+  color: #46584b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.workspace-shell .career-practice-list .practice-problem-main > small {
+  color: var(--career-roadmap-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell .career-practice-list .practice-problem-meta {
+  grid-column: 2;
+  min-width: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+}
+
+.workspace-shell .career-practice-list .practice-difficulty {
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.workspace-shell .career-practice-list .practice-difficulty.difficulty-easy {
+  border-color: #b9d8c0;
+  background: #eff7f0;
+  color: #24633b;
+}
+
+.workspace-shell .career-practice-list .practice-difficulty.difficulty-medium {
+  border-color: #e5d5a9;
+  background: #fbf7eb;
+  color: #75530d;
+}
+
+.workspace-shell .career-practice-list .practice-difficulty.difficulty-hard {
+  border-color: #e6c6c1;
+  background: #fcf2f0;
+  color: #923e34;
+}
+
+.workspace-shell .career-practice-list .practice-open-action,
+.workspace-shell .career-practice-list .practice-open-action.is-search {
+  flex: 0 1 auto;
+  color: #315d3d;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.workspace-shell .career-practice-list .practice-open-action.is-unavailable {
+  color: var(--career-roadmap-muted);
+}
+
+.workspace-shell .career-quick-wins {
+  border-color: #dce8dd;
+  border-radius: 10px;
+  background: #f6faf6;
+  color: var(--career-roadmap-muted);
+  padding: 14px 16px;
+}
+
+.workspace-shell .career-quick-wins > svg {
+  color: var(--career-roadmap-accent);
+}
+
+.workspace-shell .career-quick-wins p {
+  color: #315d3d;
+  font-size: 11px;
+}
+
+.workspace-shell .career-quick-wins li {
+  color: var(--career-roadmap-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspace-shell .career-roadmap .career-no-practice-results {
+  border-color: var(--career-roadmap-line);
+  background: var(--career-roadmap-soft);
+  color: var(--career-roadmap-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 960px) {
+  .workspace-shell .career-roadmap .career-phase-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .workspace-shell .career-roadmap {
+    padding: 18px;
+  }
+
+  .workspace-shell .career-roadmap-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .workspace-shell .career-practice-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .workspace-shell .career-phase {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .workspace-shell .career-phase-heading {
+    flex-wrap: wrap;
+  }
+
+  .workspace-shell .career-intensity {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .workspace-shell .career-action-list > li {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .workspace-shell .career-practice-list .practice-problem-meta {
+    grid-column: 1 / -1;
+    padding-left: 48px;
+  }
+}
+
+.workspace-shell .career-practice-list .practice-problem-link:focus-visible {
+  outline: 2px solid var(--career-roadmap-accent);
+  outline-offset: 2px;
+}
+
 .workspace-shell .benchmark-page {
   --benchmark-ink: var(--ws-ink);
   --benchmark-muted: var(--ws-muted);
