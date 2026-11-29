@@ -245,10 +245,10 @@ export function ScoreBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-zinc-300">{label}</span>
+        <span className="font-medium text-muted-foreground">{label}</span>
         <span className="metric font-semibold text-foreground">{clamped}%</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div
           className={cn("h-full rounded-full transition-all duration-500 ease-out", tone)}
           style={{ width: `${clamped}%` }}

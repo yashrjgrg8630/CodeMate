@@ -1161,6 +1161,12 @@
   color: #87918a !important;
 }
 
+.workspace-shell .analyzer-run-button:hover:not(:disabled) {
+  border-color: var(--ws-green-dark) !important;
+  background: var(--ws-green-dark) !important;
+  color: #ffffff !important;
+}
+
 .workspace-shell .analyzer-editor,
 .workspace-shell .analyzer-diagnostics__body {
   background: #ffffff;

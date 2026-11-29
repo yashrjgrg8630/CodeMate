@@ -47,10 +47,10 @@ export const Route = createFileRoute("/")({
 
 const NAV_LINKS = [
   { to: "#features-strip", label: "Features", isAnchor: true },
-  { to: "/optimizer", label: "Solutions", isAnchor: false },
+  { to: "/optimizer", label: "Optimizer", isAnchor: false },
   { to: "/roadmap", label: "Roadmap", isAnchor: false },
-  { to: "/benchmark", label: "Pricing", isAnchor: false },
-  { to: "/history", label: "Blog", isAnchor: false },
+  { to: "/benchmark", label: "Benchmark", isAnchor: false },
+  { to: "/history", label: "History", isAnchor: false },
 ] as const;
 
 const FEATURE_STRIP_ITEMS = [
