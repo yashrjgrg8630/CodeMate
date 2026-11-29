@@ -5875,6 +5875,13 @@
   height: 100%;
 }
 
+.optimizer-editor-skeleton {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  background: var(--optimizer-editor);
+}
+
 .optimizer-codemirror .cm-editor.cm-focused {
   outline: none;
 }
