@@ -1286,6 +1286,25 @@
   color: var(--ws-green-dark) !important;
 }
 
+.workspace-shell .optimizer-verify-button {
+  min-height: 34px;
+  border-color: rgba(26, 107, 60, 0.28) !important;
+  background: #edf5ee !important;
+  color: var(--ws-green-dark) !important;
+  font-size: 12px !important;
+}
+
+.workspace-shell .optimizer-verify-button:hover:not(:disabled) {
+  border-color: var(--ws-green) !important;
+  background: #e2eee4 !important;
+  color: #103f23 !important;
+}
+
+.workspace-shell .optimizer-verify-button:focus-visible {
+  outline: 2px solid var(--ws-green);
+  outline-offset: 2px;
+}
+
 .workspace-shell .optimizer-verification {
   border-color: var(--ws-line);
 }
