@@ -894,7 +894,19 @@
 
 .workspace-shell .analyzer-page {
   --analyzer-ink: var(--ws-ink);
-  --analyzer-muted: var(--ws-muted);
+  --analyzer-muted: #4b5563;
+  --analyzer-label: #667085;
+  --analyzer-value: #171a1c;
+  --analyzer-surface: #ffffff;
+  --analyzer-surface-soft: #f8faf8;
+  --analyzer-border-soft: var(--ws-line);
+  --analyzer-chip-background: #edf5ee;
+  --analyzer-chip-ink: #344238;
+  --analyzer-success-ink: #1a6b3c;
+  --analyzer-progress-track: #e5ebe6;
+  --analyzer-progress-fill: #1a6b3c;
+  --analyzer-warning-ink: #94631b;
+  --analyzer-error-ink: #9b3f36;
   --analyzer-line: var(--ws-line);
   --analyzer-green: var(--ws-green);
   gap: 25px;
@@ -1002,6 +1014,12 @@
   color: var(--ws-green);
 }
 
+.workspace-shell .analyzer-state--error {
+  border-color: rgba(155, 63, 54, 0.18);
+  background: #fff3f1;
+  color: var(--analyzer-error-ink);
+}
+
 .workspace-shell .analyzer-empty h3,
 .workspace-shell .analyzer-error h3 {
   color: var(--ws-ink);
@@ -1012,11 +1030,16 @@
   color: var(--ws-muted);
 }
 
-.workspace-shell .analyzer-empty__icon,
-.workspace-shell .analyzer-error__icon {
+.workspace-shell .analyzer-empty__icon {
   border-color: var(--ws-line);
   background: #f0f4f0;
   color: var(--ws-green);
+}
+
+.workspace-shell .analyzer-error__icon {
+  border-color: rgba(155, 63, 54, 0.18);
+  background: #fff3f1;
+  color: var(--analyzer-error-ink);
 }
 
 .workspace-shell .analyzer-empty__action {
@@ -2804,7 +2827,6 @@
 
 .workspace-shell .analyzer-line-numbers,
 .workspace-shell .analyzer-statusbar,
-.workspace-shell .analyzer-state,
 .workspace-shell .optimizer-file-state,
 .workspace-shell .optimizer-empty-hint,
 .workspace-shell .optimizer-candidate-index {
