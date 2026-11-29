@@ -8,6 +8,7 @@ import {
 } from "../src/services/problem-links.js";
 import {
   createCtx,
+  json,
   resetDb,
   signup,
   type Ctx,
@@ -67,7 +68,7 @@ describe("POST /api/roadmap", () => {
           topic.problems.map((problem) => problem.platform),
         ),
       ).size,
-    ).toBe(10);
+    ).toBe(11);
     expect(
       ctx.transport.callsFor("DSA interview-preparation coach")[0]?.system,
     ).toBeUndefined();
@@ -82,6 +83,114 @@ describe("POST /api/roadmap", () => {
     );
     expect(await ctx.db.roadmapProblem.count()).toBe(12);
     expect(await ctx.db.roadmapTask.count()).toBe(8);
+  });
+
+  it("adds every supported platform when the model returns LeetCode only", async () => {
+    ctx = createCtx({}, async () => new Response("not found", { status: 404 }));
+    const s = await signup(ctx);
+    const role = "Backend Engineer";
+    const stageName = "Backend Core Foundations";
+    ctx.transport.queue("DSA and technical-interview preparation coach", () =>
+      json({
+        topics: [
+          {
+            name: stageName,
+            description: `${stageName} tailored for ${role}.`,
+            keyTopics: ["Arrays", "Hashing"],
+            tasks: [1, 2].map((number) => ({
+              title: `${stageName} task ${number}`,
+              description: "Complete the preparation exercise.",
+              estimatedMinutes: 30,
+            })),
+            priority: "high",
+            difficulty: "medium",
+            pattern: "Arrays and hashing",
+            problems: [1, 2, 3].map((number) => ({
+              title: `LeetCode-only problem ${number}`,
+              platform: "LeetCode",
+              topic: "Core pattern",
+              practiceGoal: "Apply the technique.",
+              difficulty: "medium",
+              pattern: "Hash Map",
+            })),
+          },
+        ],
+        resources: [
+          {
+            topic: stageName,
+            title: "Lesson",
+            channel: "Algo Academy",
+            duration: "~40 min",
+          },
+        ],
+      }),
+    );
+
+    const r = await s.post<DSARoadmap>("/api/roadmap", {
+      targetRole: role,
+      currentLevel: "Intermediate",
+      durationValue: 5,
+      durationUnit: "days",
+    });
+    expect(r.status).toBe(200);
+    const rm = dsaRoadmapSchema.parse(r.body);
+    const problems = rm.topics.flatMap((topic) => topic.problems);
+    expect(new Set(problems.map((problem) => problem.platform)).size).toBe(11);
+    expect(problems.every((problem) => problem.linkType === "search")).toBe(
+      true,
+    );
+    for (const problem of problems) {
+      expect(problem.url).toBe(
+        platformSearchUrl(problem.platform, problem.title),
+      );
+    }
+    expect(await ctx.db.roadmapProblem.count()).toBe(problems.length);
+  });
+
+  it("uses only the learner's preferred platforms and keeps every stage actionable", async () => {
+    ctx = createCtx({}, async () => new Response("not found", { status: 404 }));
+    const s = await signup(ctx);
+    const preferred = ["GeeksforGeeks", "CodeChef", "InterviewBit"] as const;
+    const r = await s.post<DSARoadmap>("/api/roadmap", {
+      ...body,
+      platforms: [...preferred],
+    });
+    expect(r.status).toBe(200);
+    const rm = dsaRoadmapSchema.parse(r.body);
+    expect(
+      new Set(
+        rm.topics.flatMap((topic) =>
+          topic.problems.map((problem) => problem.platform),
+        ),
+      ),
+    ).toEqual(new Set(preferred));
+    expect(
+      rm.topics.every((topic) => topic.problems.length > 0),
+    ).toBe(true);
+    expect(
+      rm.topics.every((topic) =>
+        topic.problems.every((problem) =>
+          preferred.includes(problem.platform as (typeof preferred)[number]),
+        ),
+      ),
+    ).toBe(true);
+
+    const stored = await ctx.db.roadmap.findUniqueOrThrow({
+      where: { id: rm.id },
+    });
+    expect(
+      (stored.payload as { platforms?: string[] }).platforms,
+    ).toEqual([...preferred]);
+
+    // Reading the saved plan must not add platforms the learner did not choose.
+    const latest = await s.get<DSARoadmap>("/api/roadmap/latest");
+    expect(
+      new Set(
+        latest.body.topics.flatMap((topic) =>
+          topic.problems.map((problem) => problem.platform),
+        ),
+      ),
+    ).toEqual(new Set(preferred));
   });
 
   describe("problem destinations", () => {
@@ -344,10 +453,56 @@ describe("POST /api/roadmap", () => {
     expect(
       (await s.post("/api/roadmap", { ...body, weeks: "eight" })).status,
     ).toBe(400);
+    expect(
+      (await s.post("/api/roadmap", { ...body, platforms: [] })).status,
+    ).toBe(400);
+    expect(
+      (
+        await s.post("/api/roadmap", {
+          ...body,
+          platforms: ["NotAPlatform"],
+        })
+      ).status,
+    ).toBe(400);
   });
 });
 
 describe("roadmap completion", () => {
+  it("upgrades a saved LeetCode-only roadmap to every supported platform on read", async () => {
+    ctx = createCtx({}, async () => new Response("not found", { status: 404 }));
+    const s = await signup(ctx);
+    const generated = (await s.post<DSARoadmap>("/api/roadmap", body)).body;
+    const stored = await ctx.db.roadmap.findUniqueOrThrow({
+      where: { id: generated.id },
+    });
+    const payload = JSON.parse(JSON.stringify(stored.payload)) as {
+      topics: { problems: { platform: string }[] }[];
+    };
+    for (const topic of payload.topics) {
+      topic.problems = topic.problems.filter(
+        (problem) => problem.platform === "LeetCode",
+      );
+    }
+    await ctx.db.roadmap.update({
+      where: { id: generated.id },
+      data: { payload },
+    });
+
+    const latest = await s.get<DSARoadmap>("/api/roadmap/latest");
+    expect(latest.status).toBe(200);
+    const problems = latest.body.topics.flatMap((topic) => topic.problems);
+    expect(new Set(problems.map((problem) => problem.platform)).size).toBe(11);
+    expect(await ctx.db.roadmapProblem.count()).toBeGreaterThanOrEqual(
+      problems.length,
+    );
+
+    // The upgrade is persisted, so a second read adds nothing new.
+    const again = await s.get<DSARoadmap>("/api/roadmap/latest");
+    expect(
+      again.body.topics.flatMap((topic) => topic.problems).length,
+    ).toBe(problems.length);
+  });
+
   it("404s on /latest before any roadmap exists", async () => {
     const s = await signup(ctx);
     expect((await s.get<ErrorBody>("/api/roadmap/latest")).status).toBe(404);

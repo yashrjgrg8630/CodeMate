@@ -94,13 +94,11 @@ describe("POST /api/career/job", () => {
         "SPOJ",
       ]),
     );
-    expect(
-      new Set(
-        road?.phases
-          .flatMap((phase) => phase.problems ?? [])
-          .map((problem) => problem.title),
-      ).size,
-    ).toBe(6);
+    // Every supported platform is represented, including platforms the
+    // model did not return, added from the verified problem catalog.
+    const problems = road?.phases.flatMap((phase) => phase.problems ?? []) ?? [];
+    expect(new Set(problems.map((problem) => problem.platform)).size).toBe(11);
+    expect(problems).toHaveLength(11);
     expect(road?.phases[0]?.leetcode?.[0]).toMatchObject({
       title: "Two Sum",
       url: road?.phases[0]?.problems?.[0]?.url,

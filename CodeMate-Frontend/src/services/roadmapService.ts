@@ -1,4 +1,4 @@
-import type { DSARoadmap, RoadmapDurationUnit } from "@/types/domain";
+import type { CodingPlatform, DSARoadmap, RoadmapDurationUnit } from "@/types/domain";
 import { ApiError, apiRequest } from "./client";
 
 export async function getLatestRoadmap(): Promise<DSARoadmap | null> {
@@ -15,6 +15,7 @@ export async function generateRoadmap(input: {
   preparationLevel: string;
   durationValue: number;
   durationUnit: RoadmapDurationUnit;
+  platforms: CodingPlatform[];
 }): Promise<DSARoadmap> {
   return apiRequest<DSARoadmap>("/api/roadmap", {
     method: "POST",
@@ -23,6 +24,7 @@ export async function generateRoadmap(input: {
       preparationLevel: input.preparationLevel,
       durationValue: input.durationValue,
       durationUnit: input.durationUnit,
+      platforms: input.platforms,
     }),
   });
 }

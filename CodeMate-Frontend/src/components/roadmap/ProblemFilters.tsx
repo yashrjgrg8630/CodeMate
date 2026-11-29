@@ -19,10 +19,7 @@ export function ProblemFilters({
   onChange: (value: ProblemFilterValues) => void;
   className?: string;
 }) {
-  const platformOptions = [
-    ...CODING_PLATFORMS.filter((platform) => platforms.includes(platform)),
-    ...(platforms.includes("Other") ? ["Other"] : []),
-  ];
+  const platformOptions = [...CODING_PLATFORMS, ...(platforms.includes("Other") ? ["Other"] : [])];
 
   return (
     <div className={`problem-filter-bar ${className}`}>

@@ -21,6 +21,13 @@ import {
   type AiJobNoResume,
   type AiJobWithResume,
 } from "./ai/schemas.js";
+import {
+  catalogKeywordScore,
+  catalogProblemsFor,
+  normalizeCatalogTitle,
+  platformsWithoutProblems,
+  type CatalogProblem,
+} from "./problem-catalog.js";
 import { resolveProblemLinks, type ProblemLinkType } from "./problem-links.js";
 
 /** The current frontend sends this stub for non-text uploads. It is not resume content. */
@@ -59,8 +66,59 @@ function phaseActions(focus: string[], outcome: string) {
   ];
 }
 
+type AiCareerPhase = AiJobWithResume["roadmap"]["phases"][number];
+
+/**
+ * Adds one real problem for every supported platform the plan does not cover.
+ * The problem is attached to the phase and focus topic that match its tags, so
+ * phase/topic filtering keeps working. Links are verified with everything else
+ * by `resolveCareerProblems`.
+ */
+function addCareerPlatformCoverage(phases: AiCareerPhase[]): void {
+  if (phases.length === 0) return;
+  const existing = phases.flatMap((phase) => phase.problems);
+  const usedKeys = new Set(
+    existing.map(
+      (problem) => `${problem.platform}|${normalizeCatalogTitle(problem.title)}`,
+    ),
+  );
+
+  for (const platform of platformsWithoutProblems(existing)) {
+    let chosen:
+      | { entry: CatalogProblem; phase: AiCareerPhase; focus: string; score: number }
+      | undefined;
+    for (const entry of catalogProblemsFor(platform)) {
+      if (
+        usedKeys.has(`${platform}|${normalizeCatalogTitle(entry.title)}`)
+      ) {
+        continue;
+      }
+      for (const phase of phases) {
+        for (const focus of phase.focus) {
+          const score = catalogKeywordScore(entry, focus);
+          if (!chosen || score > chosen.score) {
+            chosen = { entry, phase, focus, score };
+          }
+        }
+      }
+    }
+    if (!chosen) continue;
+    chosen.phase.problems.push({
+      title: chosen.entry.title,
+      platform,
+      topic: chosen.focus,
+      difficulty: chosen.entry.difficulty,
+      pattern: chosen.entry.pattern,
+      practiceGoal: chosen.entry.practiceGoal,
+      ...(chosen.entry.url ? { url: chosen.entry.url } : {}),
+    });
+    usedKeys.add(`${platform}|${normalizeCatalogTitle(chosen.entry.title)}`);
+  }
+}
+
 async function resolveCareerProblems(
   phases: AiJobWithResume["roadmap"]["phases"],
+  fetchImpl: typeof fetch = fetch,
 ): Promise<ResolvedCareerProblem[][]> {
   const usedTitles = new Set<string>();
   const phaseCandidates = phases.map((phase) =>
@@ -69,13 +127,18 @@ async function resolveCareerProblems(
         (focus) =>
           focus.trim().toLowerCase() === problem.topic.trim().toLowerCase(),
       );
-      const titleKey = problem.title.trim().toLowerCase();
+      // The same problem title can legitimately exist on several platforms.
+      const titleKey = `${problem.platform}|${problem.title.trim().toLowerCase()}`;
       if (!topicMatches || usedTitles.has(titleKey)) return false;
       usedTitles.add(titleKey);
       return true;
     }),
   );
-  const resolved = await resolveProblemLinks(phaseCandidates.flat());
+  const resolved = await resolveProblemLinks(
+    phaseCandidates.flat(),
+    8,
+    fetchImpl,
+  );
   let cursor = 0;
   return phaseCandidates.map((phase) => phase.map(() => resolved[cursor++]!));
 }
@@ -107,10 +170,10 @@ Rules:
 - "skills" is a deduplicated list of 8-16 concrete skills spanning languages, frameworks, databases, DSA topics and tooling. "required" is how strongly the job needs it (0-100). "current" is the resume's evidence of that skill (0-100): 0 if absent or no resume supplied; reserve 80+ for skills demonstrated by substantial, recent, specific experience.
 - "dsaTopics" are algorithm/data-structure topics the interview is likely to cover, inferred from the role level and stack.
 - "recommendations" are specific, prioritised next steps (not generic advice).
-- When a resume is present, also produce "roadmap": a plan for the exact requested number of weeks in 3-5 phases. Each phase should contain a concise title, short focus label, 2-5 focus topics, a measurable outcome, and 2-5 real practice problems relevant to its focus topics. Select across LeetCode, GeeksforGeeks, Codeforces, HackerRank, CodeChef, AtCoder, InterviewBit, CSES Problem Set, HackerEarth, and SPOJ. Use varied platforms and a reasonable easy/medium/hard mix appropriate to the candidate's level and preparation time. Prioritize actual skill gaps and job requirements, and do not repeat problems between phases. Each problem's topic must exactly match one phase focus topic. Include an official canonical direct URL only when known exactly; omit it when uncertain so the server can verify it or provide a platform-specific search fallback. Never invent problem titles, URLs, time estimates or progress. Also provide "radar" with 5-8 axes comparing resume level versus requirement, "categoryFocus" weights showing where study time should go, and short "quickWins" for the resume itself. Be honest in the verdict.`;
+- When a resume is present, also produce "roadmap": a plan for the exact requested number of weeks in 3-5 phases. Each phase should contain a concise title, short focus label, 2-5 focus topics, a measurable outcome, and 2-5 real practice problems relevant to its focus topics. Select across LeetCode, GeeksforGeeks, Codeforces, HackerRank, CodeChef, AtCoder, InterviewBit, CSES Problem Set, HackerEarth, SPOJ, and NeetCode. Use varied platforms and a reasonable easy/medium/hard mix appropriate to the candidate's level and preparation time. Prioritize actual skill gaps and job requirements, and do not repeat problems between phases. Each problem's topic must exactly match one phase focus topic. Include an official canonical direct URL only when known exactly; omit it when uncertain so the server can verify it or provide a platform-specific search fallback. Never invent problem titles, URLs, time estimates or progress. Also provide "radar" with 5-8 axes comparing resume level versus requirement, "categoryFocus" weights showing where study time should go, and short "quickWins" for the resume itself. Be honest in the verdict.`;
 
 export async function analyzeJob(
-  deps: { db: Db; ai: AIService },
+  deps: { db: Db; ai: AIService; fetchImpl?: typeof fetch },
   userId: string,
   input: {
     jobDescription: string;
@@ -188,7 +251,11 @@ export async function analyzeJob(
   let roadmap: CareerJobResult["roadmap"] = null;
   if (resume && hasRoadmap(ai)) {
     const r = ai.roadmap;
-    const phaseProblems = await resolveCareerProblems(r.phases);
+    addCareerPlatformCoverage(r.phases);
+    const phaseProblems = await resolveCareerProblems(
+      r.phases,
+      deps.fetchImpl ?? fetch,
+    );
     const weightSum = skills.reduce((a, s) => a + Math.max(1, s.required), 0);
     const matchScore = clampInt(
       (skills.reduce(

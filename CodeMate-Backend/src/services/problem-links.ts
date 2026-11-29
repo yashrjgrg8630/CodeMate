@@ -234,6 +234,7 @@ export function normalizeStoredProblemLink(
 export async function resolveProblemLinks<T extends ProblemWithCandidateUrl>(
   problems: T[],
   concurrency = 8,
+  fetcher: typeof fetch = fetch,
 ): Promise<(Omit<T, "url"> & ProblemLink)[]> {
   const results = new Array<Omit<T, "url"> & ProblemLink>(problems.length);
   let nextIndex = 0;
@@ -248,6 +249,7 @@ export async function resolveProblemLinks<T extends ProblemWithCandidateUrl>(
           problem.platform,
           problem.title,
           problem.url,
+          fetcher,
         );
         const { url: _candidateUrl, ...metadata } = problem;
         results[index] = { ...metadata, ...link };

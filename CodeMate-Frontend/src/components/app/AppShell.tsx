@@ -8,6 +8,7 @@ import {
   BriefcaseBusiness,
   Gauge,
   History,
+  Keyboard,
   LayoutDashboard,
   LogOut,
   MessagesSquare,
@@ -90,7 +91,7 @@ function SidebarNavGroup({
 }) {
   return (
     <SidebarGroup className="workspace-nav-group p-0">
-      <SidebarGroupLabel className="workspace-nav-group__label mb-1.5 h-auto px-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] group-data-[collapsible=icon]:hidden">
+      <SidebarGroupLabel className="workspace-nav-group__label mb-1 h-auto px-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] group-data-[collapsible=icon]:hidden">
         {label}
       </SidebarGroupLabel>
       <SidebarGroupContent>
@@ -104,7 +105,7 @@ function SidebarNavGroup({
                   isActive={isActive}
                   tooltip={item.label}
                   className={cn(
-                    "workspace-nav-item group/nav relative h-9 rounded-lg px-2.5 transition-[background-color,color,border-color] duration-150",
+                    "workspace-nav-item group/nav relative h-[34px] rounded-lg px-2.5 transition-[background-color,color,border-color] duration-150",
                     "group-data-[collapsible=icon]:!size-9 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center",
                     isActive && "workspace-nav-item--active font-medium",
                   )}
@@ -217,8 +218,8 @@ export function AppShell() {
         }
       >
         <SidebarRouteSync pathname={pathname} />
-        <Sidebar collapsible="icon" className="workspace-sidebar relative z-20">
-          <SidebarHeader className="workspace-sidebar__header px-3.5 py-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-3.5">
+        <Sidebar collapsible="icon" className="workspace-sidebar z-20">
+          <SidebarHeader className="workspace-sidebar__header px-3.5 py-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-3">
             <Link
               to="/"
               aria-label="CodeMate AI home"
@@ -239,18 +240,36 @@ export function AppShell() {
             </Link>
           </SidebarHeader>
 
-          <SidebarContent className="workspace-sidebar__content gap-6 overflow-x-hidden px-3 py-5 group-data-[collapsible=icon]:px-2">
+          <SidebarContent className="workspace-sidebar__content gap-4 overflow-x-hidden px-3 py-4 group-data-[collapsible=icon]:px-2">
             <SidebarNavGroup label="Code Intelligence" items={CODE_NAV} pathname={pathname} />
             <SidebarNavGroup label="Career & Prep" items={CAREER_NAV} pathname={pathname} />
+
+            <div
+              className="workspace-sidebar__shortcuts group-data-[collapsible=icon]:hidden"
+              aria-label="Keyboard shortcuts"
+            >
+              <div className="workspace-sidebar__shortcuts-title flex items-center gap-1.5">
+                <Keyboard aria-hidden="true" strokeWidth={1.75} className="size-3" />
+                Shortcuts
+              </div>
+              <div className="workspace-sidebar__shortcut">
+                <span>Toggle sidebar</span>
+                <kbd>Ctrl / ⌘ B</kbd>
+              </div>
+              <div className="workspace-sidebar__shortcut">
+                <span>Close panels</span>
+                <kbd>Esc</kbd>
+              </div>
+            </div>
           </SidebarContent>
 
-          <SidebarFooter className="workspace-sidebar__footer p-3 group-data-[collapsible=icon]:px-2">
+          <SidebarFooter className="workspace-sidebar__footer px-3 py-2 group-data-[collapsible=icon]:px-2">
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   tooltip="Back to Landing"
-                  className="workspace-nav-item group/back h-9 rounded-lg px-2.5 transition-[background-color,color] duration-150 group-data-[collapsible=icon]:!size-9 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center"
+                  className="workspace-nav-item group/back h-[34px] rounded-lg px-2.5 transition-[background-color,color] duration-150 group-data-[collapsible=icon]:!size-9 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center"
                 >
                   <Link to="/" className="flex items-center gap-2.5">
                     <ArrowLeft

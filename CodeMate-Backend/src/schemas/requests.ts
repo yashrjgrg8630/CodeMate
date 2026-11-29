@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { historyStatusSchema, languageSchema } from "./domain.js";
+import {
+  historyStatusSchema,
+  languageSchema,
+  supportedCodingPlatformSchema,
+} from "./domain.js";
 
 export const MAX_CODE_CHARS = 50_000;
 export const MAX_TEXT_CHARS = 30_000;
@@ -171,6 +175,11 @@ export const roadmapBody = z
     weeks: z.number().int().min(1).max(52).optional(),
     durationValue: z.number().int().min(1).max(365).optional(),
     durationUnit: z.enum(["days", "weeks", "months"]).optional(),
+    platforms: z
+      .array(supportedCodingPlatformSchema)
+      .min(1, "Choose at least one coding platform.")
+      .max(11)
+      .optional(),
   })
   .superRefine((value, ctx) => {
     if (
@@ -223,6 +232,7 @@ export const roadmapBody = z
       durationValue,
       durationUnit,
       durationDays,
+      ...(value.platforms ? { platforms: [...new Set(value.platforms)] } : {}),
     };
   });
 export const roadmapProblemPatch = z

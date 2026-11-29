@@ -76,7 +76,10 @@ export function createApp(deps: AppDeps): Hono<AppBindings> {
   });
 
   app.route("/api/auth", createAuthRoutes({ env, auth, limiter, fetchImpl: deps.fetchImpl ?? fetch }));
-  app.route("/api", createApiRoutes({ env, db, ai, auth, limiter }));
+  app.route(
+    "/api",
+    createApiRoutes({ env, db, ai, auth, limiter, fetchImpl: deps.fetchImpl ?? fetch }),
+  );
 
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404));
 

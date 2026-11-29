@@ -1,15 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Route as RouteIcon, Sparkles } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { CalendarDays, History, Route as RouteIcon, Sparkles } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   getLatestRoadmap,
   generateRoadmap,
   updateRoadmapProblem,
   updateRoadmapTask,
 } from "@/services/roadmapService";
-import type { DSARoadmap } from "@/types/domain";
-import type { RoadmapDurationUnit } from "@/types/domain";
+import {
+  CODING_PLATFORMS,
+  type CodingPlatform,
+  type DSARoadmap,
+  type RoadmapDurationUnit,
+} from "@/types/domain";
 import { useBackgroundTask } from "@/hooks/use-background-task";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,34 +59,38 @@ const TARGET_ROLES = [
   "Other",
 ] as const;
 
-const ROADMAP_QUERY_KEY = ["roadmap", "latest"] as const;
-
 function RoadmapPage() {
-  const queryClient = useQueryClient();
-  const roadmapQuery = useQuery({
-    queryKey: ROADMAP_QUERY_KEY,
-    queryFn: getLatestRoadmap,
-    refetchOnMount: "always",
-  });
   const [targetRole, setTargetRole] = useState("Software Engineer");
   const [customRole, setCustomRole] = useState("");
   const [preparationLevel, setPreparationLevel] = useState("Intermediate");
   const [duration, setDuration] = useState("12");
   const [durationUnit, setDurationUnit] = useState<RoadmapDurationUnit>("weeks");
+  const [selectedPlatforms, setSelectedPlatforms] = useState<CodingPlatform[]>([]);
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
-  const data = roadmapQuery.data ?? null;
+  const [roadmap, setRoadmap] = useState<DSARoadmap | null>(null);
+  const [previousLoading, setPreviousLoading] = useState(false);
+  const [previousError, setPreviousError] = useState<string | null>(null);
+  const [previousNotice, setPreviousNotice] = useState<string | null>(null);
   const generate = useBackgroundTask<DSARoadmap>("roadmap-generate");
+
+  // Opening this page always starts from the setup screen. A roadmap generated
+  // earlier in the session (or loaded from the server) must never appear until
+  // the user generates or explicitly restores one.
+  useEffect(() => {
+    generate.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const updateProblem = useMutation({
     mutationFn: (input: { roadmapId: string; problemId: string; completed: boolean }) =>
       updateRoadmapProblem(input.roadmapId, input.problemId, { completed: input.completed }),
     onSuccess: (result, input) =>
-      queryClient.setQueryData<DSARoadmap | null>(ROADMAP_QUERY_KEY, (roadmap) =>
-        roadmap?.id !== input.roadmapId
-          ? roadmap
+      setRoadmap((current) =>
+        current?.id !== input.roadmapId
+          ? current
           : {
-              ...roadmap,
-              topics: roadmap.topics.map((topic) =>
+              ...current,
+              topics: current.topics.map((topic) =>
                 topic.problems.some((problem) => problem.id === result.problemId)
                   ? {
                       ...topic,
@@ -102,12 +110,12 @@ function RoadmapPage() {
     mutationFn: (input: { roadmapId: string; taskId: string; completed: boolean }) =>
       updateRoadmapTask(input.roadmapId, input.taskId, input.completed),
     onSuccess: (result, input) =>
-      queryClient.setQueryData<DSARoadmap | null>(ROADMAP_QUERY_KEY, (roadmap) =>
-        roadmap?.id !== input.roadmapId
-          ? roadmap
+      setRoadmap((current) =>
+        current?.id !== input.roadmapId
+          ? current
           : {
-              ...roadmap,
-              topics: roadmap.topics.map((topic) =>
+              ...current,
+              topics: current.topics.map((topic) =>
                 topic.tasks.some((task) => task.id === result.taskId)
                   ? {
                       ...topic,
@@ -122,18 +130,20 @@ function RoadmapPage() {
       ),
   });
   const total =
-    data?.topics.reduce((count, topic) => count + topic.problems.length + topic.tasks.length, 0) ??
-    0;
+    roadmap?.topics.reduce(
+      (count, topic) => count + topic.problems.length + topic.tasks.length,
+      0,
+    ) ?? 0;
   const completed =
-    data?.topics.reduce(
+    roadmap?.topics.reduce(
       (count, topic) =>
         count +
         topic.problems.filter((problem) => problem.completed).length +
         topic.tasks.filter((task) => task.completed).length,
       0,
     ) ?? 0;
-  const completedStages = data?.topics.filter((topic) => topic.progress === 100).length ?? 0;
-  const selectedTopic = data?.topics.find((topic) => topic.id === selectedStageId) ?? null;
+  const completedStages = roadmap?.topics.filter((topic) => topic.progress === 100).length ?? 0;
+  const selectedTopic = roadmap?.topics.find((topic) => topic.id === selectedStageId) ?? null;
   const failedProblemUpdate =
     updateProblem.isError &&
     updateProblem.variables &&
@@ -148,7 +158,7 @@ function RoadmapPage() {
       : undefined;
   const selectedStageNumber = Math.max(
     1,
-    (data?.topics.findIndex((topic) => topic.id === selectedStageId) ?? 0) + 1,
+    (roadmap?.topics.findIndex((topic) => topic.id === selectedStageId) ?? 0) + 1,
   );
   const parsedDuration = Number(duration);
   const durationMax = durationUnit === "days" ? 365 : durationUnit === "weeks" ? 52 : 12;
@@ -162,22 +172,63 @@ function RoadmapPage() {
     Number.isInteger(parsedDuration) && parsedDuration >= 1 && parsedDuration <= durationMax;
   const effectiveRole = targetRole === "Other" ? customRole.trim() : targetRole;
   const roleValid = effectiveRole.length >= 2 && effectiveRole.length <= 100;
+  const platformsValid = selectedPlatforms.length > 0;
+  const canGenerate = durationValid && roleValid && platformsValid && !generate.isPending;
+
+  function togglePlatform(platform: CodingPlatform) {
+    setSelectedPlatforms((current) =>
+      current.includes(platform)
+        ? current.filter((item) => item !== platform)
+        : CODING_PLATFORMS.filter((item) => item === platform || current.includes(item)),
+    );
+    setPreviousNotice(null);
+  }
+
+  function selectAllPlatforms() {
+    setSelectedPlatforms([...CODING_PLATFORMS]);
+    setPreviousNotice(null);
+  }
 
   function generateCurrentRoadmap() {
-    if (!durationValid || !roleValid || generate.isPending) return;
-    void queryClient.cancelQueries({ queryKey: ROADMAP_QUERY_KEY });
+    if (!canGenerate) return;
+    const platforms = CODING_PLATFORMS.filter((platform) => selectedPlatforms.includes(platform));
     generate.run(() =>
       generateRoadmap({
         targetRole: effectiveRole,
         preparationLevel,
         durationValue: parsedDuration,
         durationUnit,
-      }).then((roadmap) => {
-        queryClient.setQueryData(ROADMAP_QUERY_KEY, roadmap);
+        platforms,
+      }).then((generated) => {
+        setRoadmap(generated);
         setSelectedStageId(null);
-        return roadmap;
+        setPreviousNotice(null);
+        setPreviousError(null);
+        return generated;
       }),
     );
+  }
+
+  async function viewPreviousRoadmap() {
+    if (previousLoading) return;
+    setPreviousLoading(true);
+    setPreviousError(null);
+    setPreviousNotice(null);
+    try {
+      const latest = await getLatestRoadmap();
+      if (!latest) {
+        setPreviousNotice("No saved roadmap yet. Configure your plan above to create one.");
+        return;
+      }
+      setRoadmap(latest);
+      setSelectedStageId(null);
+    } catch (error) {
+      setPreviousError(
+        error instanceof Error ? error.message : "Could not load the previous roadmap.",
+      );
+    } finally {
+      setPreviousLoading(false);
+    }
   }
 
   function submitRoadmap(event: FormEvent<HTMLFormElement>) {
@@ -287,57 +338,119 @@ function RoadmapPage() {
                 : `Choose ${durationUnit} from 1 to ${durationMax}.`}
             </small>
           </label>
-          <div className="dsa-journey-submit-wrap">
-            <Button
-              type="submit"
-              disabled={generate.isPending || !durationValid || !roleValid}
-              className="dsa-journey-generate-button"
+
+          <fieldset className="dsa-journey-field dsa-journey-platforms-field">
+            <legend>Preferred coding platforms</legend>
+            <div
+              className="dsa-journey-platform-options"
+              role="group"
+              aria-label="Preferred coding platforms"
             >
+              {CODING_PLATFORMS.map((platform) => {
+                const selected = selectedPlatforms.includes(platform);
+                return (
+                  <button
+                    key={platform}
+                    type="button"
+                    className={`dsa-journey-platform-chip${selected ? " is-selected" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() => togglePlatform(platform)}
+                  >
+                    {platform}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="dsa-journey-platform-meta">
+              <span>
+                {selectedPlatforms.length} of {CODING_PLATFORMS.length} selected
+              </span>
+              <button type="button" onClick={selectAllPlatforms}>
+                Select all
+              </button>
+              {selectedPlatforms.length > 0 ? (
+                <button type="button" onClick={() => setSelectedPlatforms([])}>
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <small>
+              {platformsValid
+                ? "Practice problems will be chosen only from these platforms."
+                : "Select at least one platform to generate your roadmap."}
+            </small>
+          </fieldset>
+
+          <div className="dsa-journey-submit-wrap">
+            <Button type="submit" disabled={!canGenerate} className="dsa-journey-generate-button">
               <Sparkles aria-hidden="true" />
               {generate.isPending
                 ? "Generating roadmap…"
-                : data
+                : roadmap
                   ? "Regenerate roadmap"
                   : "Generate roadmap"}
             </Button>
           </div>
         </form>
 
-        {roadmapQuery.isLoading && !generate.isPending ? (
-          <InlineTaskFeedback state="pending" label="Loading your roadmap…" />
-        ) : roadmapQuery.isError && !generate.isError ? (
-          <InlineTaskFeedback
-            state="error"
-            message={`Could not load your saved roadmap: ${roadmapQuery.error.message}`}
-            onRetry={() => {
-              void roadmapQuery.refetch();
-            }}
-          />
-        ) : generate.isPending ? (
-          <InlineTaskFeedback state="pending" label="Generating roadmap…" />
+        {generate.isPending ? (
+          <InlineTaskFeedback state="pending" label="Building your personalized roadmap…" />
         ) : generate.isError ? (
           <InlineTaskFeedback
             state="error"
             message={`Could not generate the roadmap: ${generate.error?.message ?? "Please try again."}`}
-            onRetry={durationValid && roleValid ? generateCurrentRoadmap : undefined}
+            onRetry={canGenerate ? generateCurrentRoadmap : undefined}
           />
-        ) : generate.isSuccess ? (
+        ) : generate.isSuccess && roadmap ? (
           <InlineTaskFeedback state="success" label="Roadmap ready" />
         ) : null}
       </section>
 
-      {!data &&
-      !roadmapQuery.isLoading &&
-      !roadmapQuery.isError &&
-      !generate.isPending &&
-      !generate.isError ? (
-        <EmptyState
-          icon={<RouteIcon className="size-5 text-primary" />}
-          title="Your DSA journey starts here"
-          description="Choose a target and timeline above to create a personalized practice roadmap."
-        />
+      {!roadmap ? (
+        <>
+          <EmptyState
+            icon={<RouteIcon className="size-5 text-primary" />}
+            title="Your DSA journey starts here"
+            description="Choose a target role, level, timeline, and the coding platforms you want to practise on, then generate your roadmap."
+          />
+          <div className="dsa-journey-previous">
+            <div className="dsa-journey-previous-copy">
+              <span className="dsa-journey-previous-icon">
+                <History aria-hidden="true" />
+              </span>
+              <div>
+                <strong>Already built a plan?</strong>
+                <p>
+                  Your saved roadmap is not loaded automatically. Open it only when you want to.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              className="dsa-journey-previous-button"
+              onClick={() => void viewPreviousRoadmap()}
+              disabled={previousLoading}
+            >
+              {previousLoading ? "Loading previous roadmap…" : "View previous roadmap"}
+            </Button>
+          </div>
+          {previousError ? (
+            <InlineTaskFeedback
+              state="error"
+              message={previousError}
+              onRetry={() => void viewPreviousRoadmap()}
+            />
+          ) : null}
+          {previousNotice ? (
+            <p className="dsa-journey-previous-note" role="status">
+              {previousNotice}
+            </p>
+          ) : null}
+        </>
       ) : null}
-      {data ? (
+
+      {roadmap ? (
         <>
           <section className="dsa-journey-overview" aria-label="Roadmap progress">
             <div className="dsa-journey-overview-main">
@@ -347,10 +460,10 @@ function RoadmapPage() {
                 </span>
                 <div>
                   <p className="dsa-journey-kicker">YOUR PREPARATION PLAN</p>
-                  <h2>{data.targetRole}</h2>
+                  <h2>{roadmap.targetRole}</h2>
                   <p>
-                    {data.preparationLevel} · {data.durationValue} {data.durationUnit} ·{" "}
-                    {data.topics.length} personalized stages
+                    {roadmap.preparationLevel} · {roadmap.durationValue} {roadmap.durationUnit} ·{" "}
+                    {roadmap.topics.length} personalized stages
                   </p>
                 </div>
               </div>
@@ -373,19 +486,19 @@ function RoadmapPage() {
               <div>
                 <span>Duration</span>
                 <strong>
-                  {data.durationValue} {data.durationUnit}
+                  {roadmap.durationValue} {roadmap.durationUnit}
                 </strong>
               </div>
               <div>
                 <span>Stages completed</span>
                 <strong>
-                  {completedStages} / {data.topics.length}
+                  {completedStages} / {roadmap.topics.length}
                 </strong>
               </div>
               <div>
                 <span>Practice problems</span>
                 <strong>
-                  {data.topics.reduce((count, topic) => count + topic.problems.length, 0)}
+                  {roadmap.topics.reduce((count, topic) => count + topic.problems.length, 0)}
                 </strong>
               </div>
             </div>
@@ -403,7 +516,7 @@ function RoadmapPage() {
               </p>
             </div>
             <DsaJourneyMap
-              topics={data.topics}
+              topics={roadmap.topics}
               selectedStageId={selectedStageId}
               onSelectStage={setSelectedStageId}
             />
@@ -413,9 +526,11 @@ function RoadmapPage() {
             key={selectedTopic?.id ?? "closed"}
             topic={selectedTopic}
             stageNumber={selectedStageNumber}
-            totalStages={data.topics.length}
-            isCurrent={data.topics.find((topic) => topic.progress < 100)?.id === selectedTopic?.id}
-            resources={data.resources}
+            totalStages={roadmap.topics.length}
+            isCurrent={
+              roadmap.topics.find((topic) => topic.progress < 100)?.id === selectedTopic?.id
+            }
+            resources={roadmap.resources}
             updatePending={updateProblem.isPending}
             updateError={
               failedProblemUpdate
@@ -433,10 +548,10 @@ function RoadmapPage() {
             }
             onRetryTask={failedTaskUpdate ? () => updateTask.mutate(failedTaskUpdate) : null}
             onProblemCompleted={(problemId, completed) => {
-              updateProblem.mutate({ roadmapId: data.id, problemId, completed });
+              updateProblem.mutate({ roadmapId: roadmap.id, problemId, completed });
             }}
             onTaskCompleted={(taskId, completed) => {
-              updateTask.mutate({ roadmapId: data.id, taskId, completed });
+              updateTask.mutate({ roadmapId: roadmap.id, taskId, completed });
             }}
             onOpenChange={(open) => {
               if (!open) setSelectedStageId(null);

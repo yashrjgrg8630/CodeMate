@@ -67,12 +67,14 @@ export interface ApiRouteDeps {
   ai: AIService;
   auth: AuthService;
   limiter: MemoryRateLimiter;
+  /** Injectable for tests and for verifying problem links in production. */
+  fetchImpl: typeof fetch;
 }
 
 export function createApiRoutes(deps: ApiRouteDeps): Hono<AppBindings> {
   const { env, db, ai } = deps;
   const app = new Hono<AppBindings>();
-  const svc = { db, ai };
+  const svc = { db, ai, fetchImpl: deps.fetchImpl };
 
   app.use("*", requireAuth(deps.auth));
 
@@ -248,7 +250,7 @@ export function createApiRoutes(deps: ApiRouteDeps): Hono<AppBindings> {
     return c.json(await generateRoadmap(svc, c.get("userId"), body));
   });
   app.get("/roadmap/latest", async (c) =>
-    c.json(await latestRoadmap(db, c.get("userId"))),
+    c.json(await latestRoadmap(db, c.get("userId"), deps.fetchImpl)),
   );
   app.patch("/roadmap/:roadmapId/problems/:problemId", async (c) => {
     const body = await parseBody(c, roadmapProblemPatch);

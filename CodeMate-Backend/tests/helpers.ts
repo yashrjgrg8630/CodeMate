@@ -99,6 +99,7 @@ function roadmapFixture(request: GenerateRequest): GenerateResponse {
     "CSES Problem Set",
     "HackerEarth",
     "SPOJ",
+    "NeetCode",
   ];
 
   return json({

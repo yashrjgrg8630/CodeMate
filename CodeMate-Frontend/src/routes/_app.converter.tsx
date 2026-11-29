@@ -77,8 +77,10 @@ function ConverterPage() {
 
   const targetLabel = LANGUAGES.find((language) => language.id === targetLanguage)?.label;
 
+  const sourceRows = Math.max(7, Math.min(20, code.split("\n").length + 1));
+
   return (
-    <div className="converter-page space-y-6">
+    <div className="converter-page space-y-5">
       <PageHeader
         eyebrow="Code Intelligence"
         title="Language Converter"
@@ -87,13 +89,13 @@ function ConverterPage() {
       />
 
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-4 p-5">
-          <div className="space-y-1.5">
+        <CardContent className="converter-controls">
+          <div className="converter-controls__field">
             <Label htmlFor="source-language" className="text-xs">
               Source language
             </Label>
             <Select value={sourceLanguage} onValueChange={changeSourceLanguage}>
-              <SelectTrigger id="source-language" className="w-40">
+              <SelectTrigger id="source-language" className="converter-select-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -105,8 +107,8 @@ function ConverterPage() {
               </SelectContent>
             </Select>
           </div>
-          <ArrowLeftRight className="mb-2.5 size-4 text-muted-foreground" />
-          <div className="space-y-1.5">
+          <ArrowLeftRight className="converter-controls__swap size-4 text-muted-foreground" />
+          <div className="converter-controls__field">
             <Label htmlFor="target-language" className="text-xs">
               Convert to
             </Label>
@@ -117,7 +119,7 @@ function ConverterPage() {
                 convert.reset();
               }}
             >
-              <SelectTrigger id="target-language" className="w-40">
+              <SelectTrigger id="target-language" className="converter-select-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -129,14 +131,14 @@ function ConverterPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="mb-2 flex items-center gap-2">
+          <div className="converter-controls__optimize">
             <Switch id="optimize" checked={optimizeWhileConverting} onCheckedChange={setOptimize} />
             <Label htmlFor="optimize" className="text-xs font-medium">
               Optimize while converting
             </Label>
           </div>
           <Button
-            className="mb-0.5 ml-auto"
+            className="converter-controls__submit"
             onClick={runConversion}
             disabled={convert.isPending || !code.trim() || sourceLanguage === targetLanguage}
           >
@@ -153,30 +155,32 @@ function ConverterPage() {
         />
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="flex flex-col">
-          <CardHeader>
+      <div className="converter-result-grid grid items-start gap-4 lg:grid-cols-2">
+        <Card className="converter-panel min-w-0">
+          <CardHeader className="converter-panel__header">
             <CardTitle className="font-display text-lg">Source</CardTitle>
           </CardHeader>
-          <CardContent className="flex-1">
+          <CardContent className="converter-panel__content">
             <Textarea
               value={code}
               onChange={(e) => setCode(e.target.value)}
+              rows={sourceRows}
+              wrap="off"
               spellCheck={false}
-              className="min-h-[340px] font-mono text-xs leading-relaxed"
+              className="converter-source-editor resize-y font-mono text-sm leading-6"
               aria-label="Source code"
             />
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col">
-          <CardHeader>
+        <Card className="converter-panel min-w-0">
+          <CardHeader className="converter-panel__header">
             <CardTitle className="font-display text-lg">Converted {targetLabel}</CardTitle>
-            <CardDescription>
+            <CardDescription className="converter-summary">
               {convert.data ? convert.data.summary : "The translated result appears here."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 space-y-3">
+          <CardContent className="converter-panel__content space-y-3">
             {convert.isPending ? (
               <InlineTaskFeedback state="pending" label="Converting code…" />
             ) : convert.isSuccess ? (
@@ -198,7 +202,11 @@ function ConverterPage() {
                     Space {convert.data.complexity.space}
                   </Badge>
                 </div>
-                <CodeBlock code={convert.data.code} label={targetLabel} />
+                <CodeBlock
+                  code={convert.data.code}
+                  label={targetLabel}
+                  className="converter-code-block"
+                />
               </>
             ) : null}
           </CardContent>
@@ -206,42 +214,47 @@ function ConverterPage() {
       </div>
 
       {convert.data ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
+        <div className="converter-detail-grid grid items-start gap-4 lg:grid-cols-2">
+          <Card className="converter-panel min-w-0">
+            <CardHeader className="converter-panel__header">
               <CardTitle className="font-display text-lg">What changed</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="converter-panel__content space-y-2">
               {convert.data.changes.map((change, i) => (
-                <div key={i} className="rounded-xl border border-border/80 bg-muted/20 p-3.5">
+                <div
+                  key={i}
+                  className="converter-change rounded-lg border border-border/80 bg-muted/20 p-3"
+                >
                   <Badge variant="secondary" className="font-code text-[10px] uppercase">
                     {change.category}
                   </Badge>
-                  <p className="mt-2 font-code text-xs text-foreground">
+                  <p className="mt-2 break-words font-code text-sm leading-relaxed text-foreground">
                     {change.from} → {change.to}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     {change.note}
                   </p>
                 </div>
               ))}
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
+          <Card className="converter-panel min-w-0">
+            <CardHeader className="converter-panel__header">
               <CardTitle className="font-display text-lg">Warnings</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="converter-panel__content space-y-2">
               {convert.data.warnings.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No conversion warnings.</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  No conversion warnings.
+                </p>
               ) : (
                 convert.data.warnings.map((warning, i) => (
                   <div
                     key={i}
-                    className="flex gap-2.5 rounded-xl border border-warning/35 bg-warning/[0.06] p-3.5"
+                    className="flex gap-2.5 rounded-lg border border-warning/35 bg-warning/[0.06] p-3"
                   >
                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-                    <p className="text-xs leading-relaxed text-muted-foreground">{warning}</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{warning}</p>
                   </div>
                 ))
               )}

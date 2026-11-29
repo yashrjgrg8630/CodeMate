@@ -11,6 +11,15 @@ import { recordActivity } from "./activity.js";
 import type { AIService } from "./ai/ai-service.js";
 import { aiRoadmapSchema } from "./ai/schemas.js";
 import {
+  SUPPORTED_CODING_PLATFORMS,
+  catalogKeywordScore,
+  catalogProblemsFor,
+  normalizeCatalogTitle,
+  platformsWithoutProblems,
+  type CatalogProblem,
+  type SupportedCodingPlatform,
+} from "./problem-catalog.js";
+import {
   normalizeStoredProblemLink,
   resolveProblemLinks,
   type ProblemLinkType,
@@ -63,6 +72,8 @@ interface StoredTopic extends Omit<
 interface StoredPayload {
   topics: StoredTopic[];
   resources: DSARoadmap["resources"];
+  /** Platforms the learner chose; older plans have none and use every platform. */
+  platforms?: SupportedCodingPlatform[];
   duration?: {
     value: number;
     unit: RoadmapDurationUnit;
@@ -74,6 +85,141 @@ interface CompletionRow {
   problemId: string;
   completed: boolean;
   inRevision: boolean;
+}
+
+interface CoverageAddition {
+  topic: StoredTopic;
+  problem: StoredProblem;
+}
+
+function problemKey(platform: string, title: string): string {
+  return `${platform}|${normalizeCatalogTitle(title)}`;
+}
+
+function stageContext(topic: StoredTopic): string {
+  return [
+    topic.name,
+    topic.description ?? "",
+    topic.pattern,
+    ...(topic.keyTopics ?? []),
+  ].join(" ");
+}
+
+function bestStageFor(
+  topics: StoredTopic[],
+  entry: CatalogProblem,
+): StoredTopic {
+  let best = topics[0]!;
+  let bestScore = catalogKeywordScore(entry, stageContext(best));
+  for (const topic of topics.slice(1)) {
+    const score = catalogKeywordScore(entry, stageContext(topic));
+    if (
+      score > bestScore ||
+      (score === bestScore && topic.problems.length < best.problems.length)
+    ) {
+      best = topic;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function addCoverageProblem(
+  topic: StoredTopic,
+  entry: CatalogProblem,
+  platform: SupportedCodingPlatform,
+  usedIds: Set<string>,
+  usedKeys: Set<string>,
+  additions: CoverageAddition[],
+): void {
+  const baseId = `p_${topic.id}_${slug(entry.title)}`;
+  let problemId = baseId;
+  for (let n = 2; usedIds.has(problemId); n += 1) {
+    problemId = `${baseId}-${n}`;
+  }
+  usedIds.add(problemId);
+  usedKeys.add(problemKey(platform, entry.title));
+
+  const matchedKeyTopic = (topic.keyTopics ?? []).find(
+    (keyTopic) => catalogKeywordScore(entry, keyTopic) > 0,
+  );
+  const problem: StoredProblem = {
+    id: problemId,
+    title: entry.title,
+    platform,
+    difficulty: entry.difficulty,
+    topic: matchedKeyTopic ?? topic.keyTopics?.[0] ?? topic.name,
+    pattern: entry.pattern,
+    practiceGoal: entry.practiceGoal,
+    estimatedMinutes: entry.estimatedMinutes,
+    url: entry.url,
+  };
+  topic.problems.push(problem);
+  additions.push({ topic, problem });
+}
+
+/**
+ * Appends one real problem for every preferred platform that the plan is
+ * missing, choosing the stage and problem that best match each other, and
+ * refills any stage left without practice after filtering to the preferences.
+ * Runs after the model output and before link verification, so every link
+ * still goes through the same direct-URL verification and search fallback.
+ */
+function addPlatformCoverage(
+  topics: StoredTopic[],
+  allowed: readonly SupportedCodingPlatform[] = SUPPORTED_CODING_PLATFORMS,
+): CoverageAddition[] {
+  if (topics.length === 0 || allowed.length === 0) return [];
+  const existing = topics.flatMap((topic) => topic.problems);
+  const usedKeys = new Set(
+    existing.map((problem) => problemKey(problem.platform, problem.title)),
+  );
+  const usedIds = new Set(existing.map((problem) => problem.id));
+  const additions: CoverageAddition[] = [];
+
+  for (const platform of platformsWithoutProblems(existing, allowed)) {
+    let chosen:
+      | { entry: CatalogProblem; topic: StoredTopic; score: number }
+      | undefined;
+    for (const entry of catalogProblemsFor(platform)) {
+      if (usedKeys.has(problemKey(platform, entry.title))) continue;
+      const topic = bestStageFor(topics, entry);
+      const score = catalogKeywordScore(entry, stageContext(topic));
+      if (!chosen || score > chosen.score) chosen = { entry, topic, score };
+    }
+    if (!chosen) continue;
+    addCoverageProblem(
+      chosen.topic,
+      chosen.entry,
+      platform,
+      usedIds,
+      usedKeys,
+      additions,
+    );
+  }
+
+  // Filtering the model's problems to the preferred platforms can empty a
+  // stage; keep every stage actionable with a matching catalog problem.
+  for (const topic of topics) {
+    if (topic.problems.length > 0) continue;
+    for (const platform of allowed) {
+      const entry = catalogProblemsFor(platform).find(
+        (candidate) =>
+          !usedKeys.has(problemKey(platform, candidate.title)),
+      );
+      if (!entry) continue;
+      addCoverageProblem(
+        topic,
+        entry,
+        platform,
+        usedIds,
+        usedKeys,
+        additions,
+      );
+      break;
+    }
+  }
+  return additions;
 }
 
 interface TaskRow {
@@ -180,7 +326,7 @@ function assemble(
 }
 
 export async function generateRoadmap(
-  deps: { db: Db; ai: AIService },
+  deps: { db: Db; ai: AIService; fetchImpl?: typeof fetch },
   userId: string,
   input: {
     targetRole: string;
@@ -189,8 +335,13 @@ export async function generateRoadmap(
     durationValue: number;
     durationUnit: RoadmapDurationUnit;
     durationDays: number;
+    platforms?: SupportedCodingPlatform[];
   },
 ): Promise<DSARoadmap> {
+  const platforms: SupportedCodingPlatform[] =
+    input.platforms && input.platforms.length > 0
+      ? [...new Set(input.platforms)]
+      : SUPPORTED_CODING_PLATFORMS;
   const expectedStages = stageCountForDays(input.durationDays);
   const ai = await deps.ai.generateJson({
     userId,
@@ -199,11 +350,14 @@ export async function generateRoadmap(
     prompt: `Target role: ${fence("role", input.targetRole)}
 Current level: ${fence("level", input.currentLevel)}
 Available preparation time: ${fence("duration", `${input.durationValue} ${input.durationUnit} (${input.durationDays} days)`)}
-Create exactly ${expectedStages} stages, in a role-appropriate learning sequence. Divide all ${input.durationDays} days across the stages without gaps, include a progressive mix of theory, hands-on preparation tasks, and practice problems, and size the total workload realistically for this level and schedule. A beginner's software-engineering plan should establish programming/DSA foundations; an advanced plan should prioritize difficult patterns and interview practice. Tailor stage topics to the selected role instead of relabeling a generic DSA curriculum.`,
+Preferred coding platforms: ${fence("platforms", platforms.join(", "))}
+Create exactly ${expectedStages} stages, in a role-appropriate learning sequence. Divide all ${input.durationDays} days across the stages without gaps, include a progressive mix of theory, hands-on preparation tasks, and practice problems, and size the total workload realistically for this level and schedule. A beginner's software-engineering plan should establish programming/DSA foundations; an advanced plan should prioritize difficult patterns and interview practice. Tailor stage topics to the selected role instead of relabeling a generic DSA curriculum.
+Every practice problem must come from one of the preferred coding platforms above. Do not use any other platform.`,
     schema: aiRoadmapSchema,
     maxOutputTokens: 16384,
     temperature: 0.4,
   });
+  const fetchImpl = deps.fetchImpl ?? fetch;
 
   const usedTopicIds = new Set<string>();
   const usedProblemIds = new Set<string>();
@@ -237,6 +391,7 @@ Create exactly ${expectedStages} stages, in a role-appropriate learning sequence
       tasks.push({ id, ...task });
     }
     for (const p of t.problems) {
+      if (!platforms.includes(p.platform)) continue;
       const id = `p_${topicId}_${slug(p.title)}`;
       const titleKey = p.title
         .normalize("NFKC")
@@ -257,11 +412,11 @@ Create exactly ${expectedStages} stages, in a role-appropriate learning sequence
         url: p.url,
       });
     }
-    if (problems.length === 0 || tasks.length === 0) {
+    if (tasks.length === 0) {
       throw new AppError(
         502,
         "AI_BAD_RESPONSE",
-        "The AI service returned a stage without unique preparation tasks or practice problems. Please try again.",
+        "The AI service returned a stage without unique preparation tasks. Please try again.",
       );
     }
     const startDay =
@@ -287,8 +442,18 @@ Create exactly ${expectedStages} stages, in a role-appropriate learning sequence
     });
   }
 
+  addPlatformCoverage(topics, platforms);
+  if (topics.some((topic) => topic.problems.length === 0)) {
+    throw new AppError(
+      502,
+      "AI_BAD_RESPONSE",
+      "The AI service returned a stage without usable practice problems. Please try again.",
+    );
+  }
   const resolvedProblems = await resolveProblemLinks(
     topics.flatMap((topic) => topic.problems),
+    8,
+    fetchImpl,
   );
   let resolvedIndex = 0;
   for (const topic of topics) {
@@ -312,6 +477,7 @@ Create exactly ${expectedStages} stages, in a role-appropriate learning sequence
   }
   const payload: StoredPayload = {
     topics,
+    platforms,
     duration: {
       value: input.durationValue,
       unit: input.durationUnit,
@@ -416,6 +582,7 @@ Create exactly ${expectedStages} stages, in a role-appropriate learning sequence
 export async function latestRoadmap(
   db: Db,
   userId: string,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<DSARoadmap> {
   const roadmap = await db.roadmap.findFirst({
     where: { userId },
@@ -423,12 +590,43 @@ export async function latestRoadmap(
     include: { completions: true, tasks: true },
   });
   if (!roadmap) throw notFound("No roadmap yet. Generate one first.");
-  return assemble(
-    roadmap,
-    roadmap.payload as unknown as StoredPayload,
-    roadmap.completions,
-    roadmap.tasks,
+
+  const payload = roadmap.payload as unknown as StoredPayload;
+  const additions = addPlatformCoverage(
+    payload.topics,
+    payload.platforms ?? SUPPORTED_CODING_PLATFORMS,
   );
+  let completions: CompletionRow[] = roadmap.completions;
+  if (additions.length > 0) {
+    const resolved = await resolveProblemLinks(
+      additions.map((addition) => addition.problem),
+      8,
+      fetchImpl,
+    );
+    additions.forEach((addition, index) => {
+      const link = resolved[index]!;
+      addition.problem.url = link.url;
+      addition.problem.linkType = link.linkType;
+    });
+    const rows = additions.map((addition) => ({
+      roadmapId: roadmap.id,
+      problemId: addition.problem.id,
+      topicName: addition.topic.name,
+      completed: false,
+      inRevision: false,
+      completedAt: null,
+    }));
+    await db.$transaction([
+      db.roadmap.update({
+        where: { id: roadmap.id },
+        data: { payload: toJson(payload) },
+      }),
+      db.roadmapProblem.createMany({ data: rows, skipDuplicates: true }),
+    ]);
+    completions = [...roadmap.completions, ...rows];
+  }
+
+  return assemble(roadmap, payload, completions, roadmap.tasks);
 }
 
 export async function setProblemState(
