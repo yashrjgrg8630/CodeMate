@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -150,6 +150,7 @@ function SidebarRouteSync({ pathname }: { pathname: string }) {
 
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
   const pendingTaskCount = usePendingBackgroundTaskCount();
@@ -191,6 +192,8 @@ export function AppShell() {
         predicate: (query) => query.queryKey[0] !== "auth",
       });
       queryClient.setQueryData(["auth", "me"], null);
+      // Leave the protected URL so the sign-in screen is not shown under it.
+      void navigate({ to: "/login", replace: true });
     },
   });
 

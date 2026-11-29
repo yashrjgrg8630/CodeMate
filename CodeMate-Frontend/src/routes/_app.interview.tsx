@@ -54,6 +54,20 @@ const DOMAINS: LiveInterviewDomain[] = [
 const DIFFICULTIES: LiveInterviewDifficulty[] = ["Beginner", "Intermediate", "Advanced"];
 const DURATIONS: LiveInterviewDuration[] = [15, 30, 45];
 
+const REPORT_TOO_SHORT_MESSAGE =
+  "This call was too short to score — the report needs at least one spoken answer from you. Start a new interview and answer out loud before ending the call.";
+
+/** Turns backend payload-validation messages into guidance a candidate can act on. */
+function describeReportFailure(failure: unknown): string {
+  if (!(failure instanceof Error)) {
+    return "Could not generate the interview report. Your transcript is retained for retry.";
+  }
+  if (/too small|expected (array|string|number)|unrecognized|invalid input|required/i.test(failure.message)) {
+    return REPORT_TOO_SHORT_MESSAGE;
+  }
+  return failure.message;
+}
+
 export const Route = createFileRoute("/_app/interview")({
   head: () => ({
     meta: [
@@ -132,11 +146,7 @@ function InterviewPage() {
       setReport(finalReport);
       setFinishError("");
     } catch (finishFailure) {
-      setFinishError(
-        finishFailure instanceof Error
-          ? finishFailure.message
-          : "Could not generate the interview report. Your transcript is retained for retry.",
-      );
+      setFinishError(describeReportFailure(finishFailure));
     } finally {
       setPhase("report");
     }
@@ -276,11 +286,7 @@ function InterviewPage() {
       });
       setReport(finalReport);
     } catch (failure) {
-      setFinishError(
-        failure instanceof Error
-          ? failure.message
-          : "Could not generate the report. Please try again.",
-      );
+      setFinishError(describeReportFailure(failure));
     }
   }
 
