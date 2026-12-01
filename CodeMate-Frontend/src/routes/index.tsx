@@ -164,41 +164,44 @@ const GROWTH_TOOLS = [
   {
     to: "/twin",
     label: "Digital Twin",
-    description: "A measured profile built only from your stored analyses, interviews, reviews, and solved problems.",
+    description:
+      "A measured profile built only from your stored analyses, interviews, reviews, and solved problems.",
     icon: Fingerprint,
   },
   {
     to: "/twin",
     label: "Weakness Detector",
-    description: "Your recurring defects grouped by cause, each with the line that triggered it and a targeted practice task.",
+    description:
+      "Your recurring defects grouped by cause, each with the line that triggered it and a targeted practice task.",
     icon: Target,
     hash: "weaknesses",
   },
   {
     to: "/review",
     label: "Review Simulator",
-    description: "Submit a patch for severity-ranked inline comments, six dimension scores, and a merge verdict.",
+    description:
+      "Submit a patch for severity-ranked inline comments, six dimension scores, and a merge verdict.",
     icon: ShieldCheck,
   },
   {
     to: "/practice",
     label: "Adaptive Practice",
-    description: "A queue ordered by revision status, weakest measured topic, and difficulty fit, with conceptual hints.",
+    description:
+      "A queue ordered by revision status, weakest measured topic, and difficulty fit, with conceptual hints.",
     icon: Target,
   },
   {
     to: "/twin",
     label: "Weekly Growth Report",
-    description: "Last seven days against the week before: improved, struggling, mastered, and the next actions.",
+    description:
+      "Last seven days against the week before: improved, struggling, mastered, and the next actions.",
     icon: Activity,
     hash: "weekly-growth",
   },
 ] as const satisfies readonly ToolItem[];
 
 type ToolEntry =
-  | (typeof CODE_TOOLS)[number]
-  | (typeof CAREER_TOOLS)[number]
-  | (typeof GROWTH_TOOLS)[number];
+  (typeof CODE_TOOLS)[number] | (typeof CAREER_TOOLS)[number] | (typeof GROWTH_TOOLS)[number];
 
 type WorkbenchTab = "analyzer" | "optimizer" | "converter" | "benchmark";
 
@@ -272,17 +275,25 @@ function Reveal({ children, className }: { children: ReactNode; className?: stri
 
 function LandingHeader() {
   const [compact, setCompact] = useState(false);
+  const [glow, setGlow] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     let rafId = 0;
     let lastCompact = window.scrollY > 48;
+    let lastGlow = window.scrollY > 16;
     setCompact(lastCompact);
+    setGlow(lastGlow);
 
     const updateScrollState = () => {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
+        const nextGlow = window.scrollY > 16;
+        if (nextGlow !== lastGlow) {
+          lastGlow = nextGlow;
+          setGlow(nextGlow);
+        }
         const next = window.scrollY > 48;
         if (next !== lastCompact) {
           lastCompact = next;
@@ -299,7 +310,9 @@ function LandingHeader() {
   }, []);
 
   return (
-    <header className={`landing-nav${compact ? " landing-nav--compact" : ""}`}>
+    <header
+      className={`landing-nav${compact ? " landing-nav--compact" : ""}${glow ? " landing-nav--glow" : ""}`}
+    >
       <div className="landing-nav__inner">
         <div className="landing-nav__brand">
           <Link to="/" className="landing-brand" aria-label="CodeMate home">
