@@ -71,6 +71,21 @@ grouped by the work it supports. Each entry links to its real route:
 | Interview preparation | Job Analyzer (`/career`), DSA Roadmap (`/roadmap`), Mock Interview (`/interview`), Progress & DNA (`/progress`) |
 | Growth intelligence | Digital Twin (`/twin`), Weakness Detector (`/twin#weaknesses`), Review Simulator (`/review`), Adaptive Practice (`/practice`), Weekly Growth Report (`/twin#weekly-growth`) |
 
+## Authentication experience
+
+The sign-in and sign-up screens (`/login`, `/signup`) use the same paper-and-ink design
+system as the landing page: Space Grotesk headings, JetBrains Mono labels, the approved
+CodeMate lockup, hairline borders and pill buttons.
+
+After a confirmed sign-in the workspace opens straight away. A single full-screen handoff
+(`src/components/app/AuthTransition.tsx`, state in `src/lib/auth-transition.ts`) plays above
+the router while the dashboard mounts and starts loading underneath: the CodeMate symbol
+assembles in 3D, a “Workspace ready” line appears, then the overlay lifts. It runs once per
+sign-in — never on refresh, direct visits or session restoration — ignores duplicate
+submits, and honours `prefers-reduced-motion`. Google sign-in returns as a full page load,
+so it carries a short-lived `sessionStorage` flag and plays the same handoff once the
+session is confirmed.
+
 ## Prerequisites
 
 - Node.js 20+

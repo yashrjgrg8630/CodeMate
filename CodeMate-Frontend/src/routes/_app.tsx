@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AppShell } from "@/components/app/AppShell";
+import { consumeAuthTransitionPending, startAuthTransition } from "@/lib/auth-transition";
 import { useSession } from "@/hooks/use-session";
 import "../workspace.css";
 
@@ -9,47 +10,46 @@ export const Route = createFileRoute("/_app")({
 });
 
 /**
- * Route guard for every /_app route. It renders the workspace shell immediately,
- * then validates the session in the background. If the session resolves as valid,
- * the user's data is available to the workspace. If the session resolves as
- * expired or invalid, the user is redirected to login.
+ * Route guard for every /_app route. The workspace shell renders immediately;
+ * session validation continues in the background. A confirmed user stays, an
+ * empty session is sent to login once.
  */
 function ProtectedWorkspace() {
   const location = useRouterState({ select: (state) => state.location });
   const navigate = useNavigate();
   const session = useSession();
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const redirecting = useRef(false);
+  const handoffChecked = useRef(false);
 
-  // When session resolves as expired or userless, redirect to login once.
+  const currentPath = location.pathname + location.searchStr;
+
   useEffect(() => {
-    if (session.isError) return;
-    if (session.user === null && !isRedirecting) {
-      setIsRedirecting(true);
-      void navigate({
-        to: "/login",
-        search: { redirect: location.pathname + location.searchStr },
-        replace: true,
-      });
+    if (session.isError || session.isLoading) return;
+
+    if (session.user) {
+      // A Google sign-in comes back as a full page load, so the handoff is played
+      // here — once the session is actually confirmed, never before.
+      if (!handoffChecked.current) {
+        handoffChecked.current = true;
+        if (consumeAuthTransitionPending()) startAuthTransition();
+      }
+      return;
     }
-  }, [session.user, session.isError, location.pathname, location.searchStr, navigate]);
 
-  // If session is still loading, render AppShell immediately with whatever user data we have.
-  // The session will continue resolving in the background via React Query.
-  if (session.isLoading) {
-    // Render AppShell with null user; it will show lightweight skeletons for user-specific parts.
-    return <AppShell user={session.user} />;
-  }
-
-  // Session resolved: user is populated or user is null (expired).
-  if (session.user) return <AppShell user={session.user} />;
-
-  // Session resolved as null/expired: redirect to login.
-  if (!isRedirecting) {
+    if (redirecting.current) return;
+    redirecting.current = true;
+    // A sign-out can unmount this route after it has already moved to /login;
+    // never carry that URL forward as the place to return to.
+    const returnTo =
+      currentPath.startsWith("/login") || currentPath.startsWith("/signup")
+        ? undefined
+        : currentPath;
     void navigate({
       to: "/login",
-      search: { redirect: location.pathname + location.searchStr },
+      ...(returnTo ? { search: { redirect: returnTo } } : {}),
       replace: true,
     });
-  }
-  return null;
+  }, [session.user, session.isLoading, session.isError, currentPath, navigate]);
+
+  return <AppShell user={session.user} />;
 }

@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AuthTransition } from "@/components/app/AuthTransition";
 
 function NotFoundComponent() {
   return (
@@ -188,6 +189,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {/* Survives the login → workspace route change so the handoff is continuous. */}
+      <AuthTransition />
     </QueryClientProvider>
   );
 }

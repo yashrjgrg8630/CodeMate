@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
+import {
+  clearAuthTransitionPending,
+  isAuthTransitionActive,
+  markAuthTransitionPending,
+  startAuthTransition,
+} from "@/lib/auth-transition";
 import { SESSION_QUERY_KEY, useSession } from "@/hooks/use-session";
 import {
   getGoogleOAuthStatus,
@@ -41,6 +47,8 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [startingGoogle, setStartingGoogle] = useState(false);
+  const [handingOff, setHandingOff] = useState(false);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const googleStatusQuery = useQuery({
     queryKey: ["auth", "google-status"],
@@ -53,11 +61,14 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
   const session = useSession();
   const redirecting = useRef(false);
 
+  // A visitor who is already signed in is sent straight on. A fresh sign-in sets
+  // `redirecting` in its success handler and is carried in by the transition instead.
   useEffect(() => {
-    if (!session.user || typeof window === "undefined" || redirecting.current) return;
+    if (redirecting.current || isAuthTransitionActive()) return;
+    if (!session.user || typeof window === "undefined") return;
     redirecting.current = true;
-    window.location.replace(returnTo);
-  }, [session.user, returnTo]);
+    void navigate({ to: returnTo as never, replace: true });
+  }, [session.user, returnTo, navigate]);
 
   const authMutation = useMutation({
     mutationFn: () =>
@@ -65,7 +76,13 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
         ? signup({ name: name.trim(), email: email.trim(), password })
         : login({ email: email.trim(), password }),
     onSuccess: (user: CurrentUser) => {
+      // The backend confirmed the session: write the shared cache entry, hand the
+      // screen over to the transition, and let it open the workspace.
+      redirecting.current = true;
+      clearAuthTransitionPending();
       queryClient.setQueryData(SESSION_QUERY_KEY, user);
+      setHandingOff(true);
+      startAuthTransition({ to: returnTo });
     },
   });
 
@@ -91,15 +108,18 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
   function startGoogle() {
     if (!googleEnabled || startingGoogle) return;
     setStartingGoogle(true);
+    // Google returns to the workspace with its own full page load; the flag tells
+    // the workspace to play the same handoff once the session is confirmed.
+    markAuthTransitionPending();
     window.location.assign(getGoogleOAuthUrl(returnTo));
   }
 
   return (
-    <main className="auth-page min-h-screen">
+    <main className={`auth-page min-h-screen${handingOff ? " auth-page--handoff" : ""}`}>
       <div className="auth-page__depth" aria-hidden="true" />
       <header className="auth-header">
         <Link to="/" className="auth-brand" aria-label="CodeMate home">
-          <CodeMateLogo size={34} tone="dark" />
+          <CodeMateLogo size={26} tone="light" />
         </Link>
         <Link to="/" className="auth-home-link">
           Back to CodeMate <ArrowRight size={14} />
