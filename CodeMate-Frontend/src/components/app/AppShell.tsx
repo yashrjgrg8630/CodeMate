@@ -160,7 +160,7 @@ function SidebarRouteSync({ pathname }: { pathname: string }) {
   return null;
 }
 
-export function AppShell({ user }: { user: CurrentUser }) {
+export function AppShell({ user }: { user: CurrentUser | null | undefined }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();

@@ -128,6 +128,7 @@ function DashboardPage() {
     queryFn: getDashboard,
     staleTime: 30_000,
     retry: 1,
+    enabled: session.user !== null && session.user !== undefined,
   });
 
   const deleteMutation = useMutation({
