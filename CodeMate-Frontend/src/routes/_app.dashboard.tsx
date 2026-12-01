@@ -6,10 +6,14 @@ import {
   ArrowUpRight,
   Activity,
   BriefcaseBusiness,
+  FileCode2,
+  Fingerprint,
   Gauge,
   MessagesSquare,
   Route as RouteIcon,
+  ShieldCheck,
   Sparkles,
+  Target,
   Terminal,
   Trash2,
   type LucideIcon,
@@ -87,6 +91,24 @@ const TOOLS = [
     description: "Review your practice and problem-solving patterns.",
     icon: Activity,
   },
+  {
+    to: "/twin",
+    label: "Developer Twin",
+    description: "See your measured profile, recurring defects, and weekly growth.",
+    icon: Fingerprint,
+  },
+  {
+    to: "/review",
+    label: "Code Review",
+    description: "Get a senior-style review with inline comments and a verdict.",
+    icon: ShieldCheck,
+  },
+  {
+    to: "/practice",
+    label: "Adaptive Practice",
+    description: "Solve the next problem chosen from your weak spots and revisions.",
+    icon: Target,
+  },
 ] as const;
 
 const ACTIVITY_ICONS: Record<ActivityItem["kind"], LucideIcon> = {
@@ -95,6 +117,7 @@ const ACTIVITY_ICONS: Record<ActivityItem["kind"], LucideIcon> = {
   conversion: ArrowLeftRight,
   career: BriefcaseBusiness,
   interview: MessagesSquare,
+  code_review: FileCode2,
 };
 
 function DashboardPage() {

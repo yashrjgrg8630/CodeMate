@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  difficultySchema,
   historyStatusSchema,
   languageSchema,
   supportedCodingPlatformSchema,
@@ -262,4 +263,21 @@ export const tzQuery = z.object({
 
 export const progressQuery = tzQuery.extend({
   range: z.enum(["7d", "30d", "90d", "all"]).optional(),
+});
+
+// ---- Growth intelligence / review simulator
+export const reviewBody = z.object({
+  code,
+  language: languageSchema,
+  /** Optional intent so the reviewer judges the code against what it is meant to do. */
+  context: z.string().trim().max(2_000).optional(),
+});
+export const practiceHintBody = z.object({
+  title: z.string().trim().min(1).max(200),
+  topic: z.string().trim().min(1).max(120),
+  difficulty: difficultySchema,
+  pattern: z.string().trim().max(120).optional(),
+  practiceGoal: z.string().trim().max(600).optional(),
+  /** What the user already tried, so the hint responds instead of restarting. */
+  attempt: z.string().trim().max(1_500).optional(),
 });

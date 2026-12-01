@@ -443,6 +443,7 @@ export const activityItemSchema = z.object({
     "conversion",
     "career",
     "interview",
+    "code_review",
   ]),
 });
 export type ActivityItem = z.infer<typeof activityItemSchema>;

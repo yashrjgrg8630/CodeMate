@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   BriefcaseBusiness,
+  Fingerprint,
   Gauge,
   History,
   Keyboard,
@@ -14,7 +15,9 @@ import {
   MessagesSquare,
   Route as RouteIcon,
   Settings,
+  ShieldCheck,
   Sparkles,
+  Target,
   Terminal,
   type LucideIcon,
 } from "lucide-react";
@@ -55,8 +58,14 @@ const CODE_NAV = [
 const CAREER_NAV = [
   { to: "/career", label: "Job Analyzer", icon: BriefcaseBusiness },
   { to: "/roadmap", label: "DSA Roadmap", icon: RouteIcon },
+  { to: "/practice", label: "Adaptive Practice", icon: Target },
   { to: "/interview", label: "Mock Interview", icon: MessagesSquare },
   { to: "/progress", label: "Progress & DNA", icon: Activity },
+] as const;
+
+const GROWTH_NAV = [
+  { to: "/twin", label: "Developer Twin", icon: Fingerprint },
+  { to: "/review", label: "Code Review", icon: ShieldCheck },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -71,6 +80,9 @@ const ROUTE_LABELS: Record<string, string> = {
   "/roadmap": "DSA Roadmap",
   "/interview": "Mock Interview",
   "/progress": "Progress & DNA",
+  "/twin": "Developer Twin",
+  "/review": "Code Review Simulator",
+  "/practice": "Adaptive Practice",
   "/settings": "Settings",
 };
 
@@ -246,6 +258,7 @@ export function AppShell() {
           <SidebarContent className="workspace-sidebar__content gap-4 overflow-x-hidden px-3 py-4 group-data-[collapsible=icon]:px-2">
             <SidebarNavGroup label="Code Intelligence" items={CODE_NAV} pathname={pathname} />
             <SidebarNavGroup label="Career & Prep" items={CAREER_NAV} pathname={pathname} />
+            <SidebarNavGroup label="Growth Intelligence" items={GROWTH_NAV} pathname={pathname} />
 
             <div
               className="workspace-sidebar__shortcuts group-data-[collapsible=icon]:hidden"

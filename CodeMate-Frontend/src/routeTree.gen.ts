@@ -21,9 +21,12 @@ import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppHistoryRouteImport } from './routes/_app.history'
 import { Route as AppInterviewRouteImport } from './routes/_app.interview'
 import { Route as AppOptimizerRouteImport } from './routes/_app.optimizer'
+import { Route as AppPracticeRouteImport } from './routes/_app.practice'
 import { Route as AppProgressRouteImport } from './routes/_app.progress'
+import { Route as AppReviewRouteImport } from './routes/_app.review'
 import { Route as AppRoadmapRouteImport } from './routes/_app.roadmap'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppTwinRouteImport } from './routes/_app.twin'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -84,9 +87,19 @@ const AppOptimizerRoute = AppOptimizerRouteImport.update({
   path: '/optimizer',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPracticeRoute = AppPracticeRouteImport.update({
+  id: '/practice',
+  path: '/practice',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProgressRoute = AppProgressRouteImport.update({
   id: '/progress',
   path: '/progress',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReviewRoute = AppReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRoadmapRoute = AppRoadmapRouteImport.update({
@@ -97,6 +110,11 @@ const AppRoadmapRoute = AppRoadmapRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTwinRoute = AppTwinRouteImport.update({
+  id: '/twin',
+  path: '/twin',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -112,9 +130,12 @@ export interface FileRoutesByFullPath {
   '/history': typeof AppHistoryRoute
   '/interview': typeof AppInterviewRoute
   '/optimizer': typeof AppOptimizerRoute
+  '/practice': typeof AppPracticeRoute
   '/progress': typeof AppProgressRoute
+  '/review': typeof AppReviewRoute
   '/roadmap': typeof AppRoadmapRoute
   '/settings': typeof AppSettingsRoute
+  '/twin': typeof AppTwinRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -128,9 +149,12 @@ export interface FileRoutesByTo {
   '/history': typeof AppHistoryRoute
   '/interview': typeof AppInterviewRoute
   '/optimizer': typeof AppOptimizerRoute
+  '/practice': typeof AppPracticeRoute
   '/progress': typeof AppProgressRoute
+  '/review': typeof AppReviewRoute
   '/roadmap': typeof AppRoadmapRoute
   '/settings': typeof AppSettingsRoute
+  '/twin': typeof AppTwinRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -146,9 +170,12 @@ export interface FileRoutesById {
   '/_app/history': typeof AppHistoryRoute
   '/_app/interview': typeof AppInterviewRoute
   '/_app/optimizer': typeof AppOptimizerRoute
+  '/_app/practice': typeof AppPracticeRoute
   '/_app/progress': typeof AppProgressRoute
+  '/_app/review': typeof AppReviewRoute
   '/_app/roadmap': typeof AppRoadmapRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/twin': typeof AppTwinRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -164,9 +191,12 @@ export interface FileRouteTypes {
     | '/history'
     | '/interview'
     | '/optimizer'
+    | '/practice'
     | '/progress'
+    | '/review'
     | '/roadmap'
     | '/settings'
+    | '/twin'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -180,9 +210,12 @@ export interface FileRouteTypes {
     | '/history'
     | '/interview'
     | '/optimizer'
+    | '/practice'
     | '/progress'
+    | '/review'
     | '/roadmap'
     | '/settings'
+    | '/twin'
   id:
     | '__root__'
     | '/'
@@ -197,9 +230,12 @@ export interface FileRouteTypes {
     | '/_app/history'
     | '/_app/interview'
     | '/_app/optimizer'
+    | '/_app/practice'
     | '/_app/progress'
+    | '/_app/review'
     | '/_app/roadmap'
     | '/_app/settings'
+    | '/_app/twin'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -295,11 +331,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOptimizerRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/practice': {
+      id: '/_app/practice'
+      path: '/practice'
+      fullPath: '/practice'
+      preLoaderRoute: typeof AppPracticeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/progress': {
       id: '/_app/progress'
       path: '/progress'
       fullPath: '/progress'
       preLoaderRoute: typeof AppProgressRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/review': {
+      id: '/_app/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof AppReviewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/roadmap': {
@@ -316,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/twin': {
+      id: '/_app/twin'
+      path: '/twin'
+      fullPath: '/twin'
+      preLoaderRoute: typeof AppTwinRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -328,9 +385,12 @@ interface AppRouteChildren {
   AppHistoryRoute: typeof AppHistoryRoute
   AppInterviewRoute: typeof AppInterviewRoute
   AppOptimizerRoute: typeof AppOptimizerRoute
+  AppPracticeRoute: typeof AppPracticeRoute
   AppProgressRoute: typeof AppProgressRoute
+  AppReviewRoute: typeof AppReviewRoute
   AppRoadmapRoute: typeof AppRoadmapRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTwinRoute: typeof AppTwinRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -342,9 +402,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppHistoryRoute: AppHistoryRoute,
   AppInterviewRoute: AppInterviewRoute,
   AppOptimizerRoute: AppOptimizerRoute,
+  AppPracticeRoute: AppPracticeRoute,
   AppProgressRoute: AppProgressRoute,
+  AppReviewRoute: AppReviewRoute,
   AppRoadmapRoute: AppRoadmapRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTwinRoute: AppTwinRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

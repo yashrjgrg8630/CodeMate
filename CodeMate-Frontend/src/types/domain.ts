@@ -335,7 +335,7 @@ export interface ActivityItem {
   label: string;
   detail: string;
   time: string;
-  kind: "analysis" | "optimization" | "conversion" | "career" | "interview";
+  kind: "analysis" | "optimization" | "conversion" | "career" | "interview" | "code_review";
 }
 
 export interface ProgressReport {
@@ -412,4 +412,202 @@ export interface ResumeMatchRoadmap {
   gaps: { skill: string; have: number; need: number }[];
   phases: ResumeRoadmapPhase[];
   quickWins: string[];
+}
+
+// ---------------------------------------------------------------- growth engine
+
+export interface TopicSignal {
+  topic: string;
+  score: number;
+  evidence: number;
+  interview: number | null;
+  analysis: number | null;
+  roadmapPercent: number | null;
+}
+
+export interface TwinProfile {
+  generatedAt: string;
+  evidence: {
+    analyses: number;
+    optimizations: number;
+    conversions: number;
+    interviewsCompleted: number;
+    reviews: number;
+    roadmapSolved: number;
+    roadmapTotal: number;
+    activeDays: number;
+    firstActivityAt: string | null;
+  };
+  languages: { name: string; uses: number; share: number; lastUsedAt: string }[];
+  patterns: { name: string; uses: number; avgHealth: number }[];
+  strengths: TopicSignal[];
+  weaknesses: TopicSignal[];
+  quality: { avgCodeHealth: number | null; issueRate: number | null; criticalIssues: number };
+  interview: { completed: number; average: number | null; best: number | null; lastAt: string | null };
+  consistency: {
+    activeDays28: number;
+    currentStreak: number;
+    longestStreak: number;
+    lastActiveAt: string | null;
+  };
+  goals: {
+    targetRole: string | null;
+    level: string | null;
+    weeks: number | null;
+    source: "roadmap" | "job" | null;
+    jobSummary: string | null;
+  };
+  gaps: { skill: string; current: number; required: number; category: string }[];
+  reviews: { count: number; averageOverall: number | null; lastVerdict: string | null };
+}
+
+export type WeaknessKey =
+  | "complexity"
+  | "edge_cases"
+  | "data_structures"
+  | "logic"
+  | "readability";
+
+export interface WeaknessEvidence {
+  analysisId?: string;
+  date?: string;
+  language?: string;
+  line?: number;
+  snippet?: string;
+  title?: string;
+  explanation?: string;
+  severity?: "critical" | "warning" | "suggestion";
+  patternName?: string;
+  complexityGap?: string;
+}
+
+export interface Weakness {
+  id: WeaknessKey;
+  label: string;
+  description: string;
+  occurrences: number;
+  criticalCount: number;
+  trend: number;
+  lastSeen: string;
+  evidence: WeaknessEvidence;
+  practice: {
+    objective: string;
+    topic: string | null;
+    problemTitle: string | null;
+    platform: string | null;
+    url: string | null;
+    estimatedMinutes: number | null;
+  };
+}
+
+export interface WeaknessesResponse {
+  totalIssues: number;
+  analysesInspected: number;
+  weaknesses: Weakness[];
+}
+
+export interface WeeklyGrowth {
+  range: { from: string; to: string; previousFrom: string; previousTo: string };
+  activity: {
+    activeDays: number;
+    analyses: number;
+    optimizations: number;
+    reviews: number;
+    interviews: number;
+    problemsSolved: number;
+    avgCodeHealth: number | null;
+  };
+  improved: { topic: string; before: number; after: number; delta: number; evidence: number }[];
+  struggled: { topic: string; score: number; evidence: number }[];
+  mastered: { topic: string; score: number; evidence: number }[];
+  focus: { title: string; why: string; action: string; href: string }[];
+  readiness: {
+    score: number;
+    delta: number;
+    targetRole: string | null;
+    verdict: string;
+    components: { label: string; value: number; weight: number }[];
+  };
+  topWeakness: { label: string; occurrences: number } | null;
+}
+
+export interface PracticeCard {
+  source: "roadmap" | "catalog";
+  reason: "revision" | "weakness" | "stretch" | "foundation";
+  reasonText: string;
+  roadmapId: string | null;
+  problemId: string | null;
+  title: string;
+  topic: string;
+  difficulty: Difficulty;
+  pattern: string;
+  practiceGoal: string;
+  url: string | null;
+  platform: string | null;
+  estimatedMinutes: number | null;
+  completed: boolean;
+  inRevision: boolean;
+  topicScore: number | null;
+  suggestedMinutes: number;
+}
+
+export interface PracticeResponse {
+  cards: PracticeCard[];
+  reason: string;
+}
+
+export interface PracticeHint {
+  hint: string;
+  guidingQuestions: string[];
+  pitfall: string;
+}
+
+// ------------------------------------------------------------ review simulator
+
+export type ReviewVerdict = "approve" | "approve_with_comments" | "request_changes";
+
+export interface ReviewComment {
+  line: number;
+  severity: "blocking" | "major" | "minor" | "nit";
+  category:
+    | "correctness"
+    | "readability"
+    | "performance"
+    | "security"
+    | "maintainability"
+    | "edge-case";
+  comment: string;
+  suggestion: string;
+}
+
+export interface CodeReviewResult {
+  id: string;
+  language: Language;
+  verdict: ReviewVerdict;
+  overall: number;
+  summary: string;
+  scores: {
+    correctness: number;
+    readability: number;
+    performance: number;
+    security: number;
+    maintainability: number;
+    edgeCases: number;
+  };
+  comments: ReviewComment[];
+  blockingIssues: string[];
+  seniorVerdict: string;
+  testsToAdd: string[];
+  createdAt: string;
+}
+
+export interface ReviewSummary {
+  id: string;
+  language: string;
+  verdict: string;
+  overall: number;
+  createdAt: string;
+  excerpt: string;
+  comments: number;
+  blocking: number;
 }

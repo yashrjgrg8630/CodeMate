@@ -18,10 +18,13 @@ import {
   liveInterviewCompleteBody,
   liveInterviewStartBody,
   optimizationBody,
+  practiceHintBody,
   roadmapBody,
   roadmapProblemPatch,
   roadmapTaskPatch,
   progressQuery,
+  reviewBody,
+  tzQuery,
   verifyBody,
 } from "../schemas/requests.js";
 import type { AIService } from "../services/ai/ai-service.js";
@@ -33,6 +36,7 @@ import {
   startBenchmarkJob,
 } from "../services/benchmark-jobs.js";
 import { analyzeJob } from "../services/career.js";
+import { getReview, listReviews, reviewCode } from "../services/code-review.js";
 import { analyzeCode } from "../services/code-analysis.js";
 import { convertCode } from "../services/conversion.js";
 import {
@@ -52,6 +56,13 @@ import {
   completeLiveInterview,
   startLiveInterview,
 } from "../services/live-interview.js";
+import {
+  detectWeaknesses,
+  getAdaptivePractice,
+  getTwinProfile,
+  getWeeklyGrowth,
+  practiceHint,
+} from "../services/growth.js";
 import { optimizeCode, verifyCandidate } from "../services/optimization.js";
 import {
   generateRoadmap,
@@ -265,6 +276,38 @@ export function createApiRoutes(deps: ApiRouteDeps): Hono<AppBindings> {
     return c.json(
       await setTaskState(db, c.get("userId"), roadmapId, taskId, body),
     );
+  });
+
+  // ---- Growth intelligence (pure aggregation of the user's own records)
+  app.get("/twin", async (c) => {
+    const { tz } = parseQuery(c, tzQuery);
+    return c.json(await getTwinProfile(db, c.get("userId"), tz ?? "UTC"));
+  });
+  app.get("/weaknesses", async (c) =>
+    c.json(await detectWeaknesses(db, c.get("userId"))),
+  );
+  app.get("/growth/weekly", async (c) => {
+    const { tz } = parseQuery(c, tzQuery);
+    return c.json(await getWeeklyGrowth(db, c.get("userId"), tz ?? "UTC"));
+  });
+  app.get("/practice/next", async (c) =>
+    c.json(await getAdaptivePractice(db, c.get("userId"))),
+  );
+  app.post("/practice/hint", ...aiGuard, async (c) => {
+    const body = await parseBody(c, practiceHintBody);
+    return c.json(await practiceHint(svc, c.get("userId"), body));
+  });
+
+  // ---- Senior-style code review simulator
+  app.post("/review", ...aiGuard, async (c) => {
+    const body = await parseBody(c, reviewBody);
+    return c.json(await reviewCode(svc, c.get("userId"), body));
+  });
+  app.get("/reviews", async (c) => c.json(await listReviews(db, c.get("userId"))));
+  app.get("/reviews/:id", async (c) => {
+    const id = c.req.param("id");
+    if (id.length > 100) throw notFound("Review not found.");
+    return c.json(await getReview(db, c.get("userId"), id));
   });
 
   return app;

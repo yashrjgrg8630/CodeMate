@@ -25,6 +25,7 @@ enum ActivityKind {
   INTERVIEW_REPORT
   ROADMAP_PROGRESS
   VERIFICATION
+  CODE_REVIEW
 }
 
 model User {
@@ -49,6 +50,7 @@ model User {
   roadmaps          Roadmap[]
   activityEvents    ActivityEvent[]
   aiCalls           AiCallLog[]
+  codeReviews       CodeReview[]
 
   @@unique([oauthProvider, oauthSubject])
 }
@@ -286,6 +288,23 @@ model ActivityEvent {
 
   @@index([userId, createdAt])
   @@index([userId, kind])
+}
+
+/// One row per senior-style code review produced by the review simulator.
+/// `result` holds the comments, dimension scores and verdict rationale.
+model CodeReview {
+  id        String   @id @default(cuid())
+  userId    String
+  language  String
+  code      String
+  verdict   String
+  overall   Int
+  result    Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 /// One row per Gemini call: observability (model, tokens, latency, cost) and

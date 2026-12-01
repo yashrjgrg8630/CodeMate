@@ -243,6 +243,7 @@ const KIND_TO_ACTIVITY: Record<ActivityKind, ActivityItem["kind"]> = {
   ROADMAP_PROGRESS: "career",
   INTERVIEW_ANSWER: "interview",
   INTERVIEW_REPORT: "interview",
+  CODE_REVIEW: "code_review",
 };
 
 export async function getDashboard(db: Db, userId: string): Promise<DashboardData> {

@@ -372,3 +372,50 @@ export const execBenchmarkSchema = z.object({
   notes: z.array(z.string().max(300)).max(6).default([]),
 });
 export type ExecBenchmark = z.infer<typeof execBenchmarkSchema>;
+
+/** Senior-engineer review simulator. */
+export const aiCodeReviewSchema = z.object({
+  verdict: z.enum(["approve", "approve_with_comments", "request_changes"]),
+  summary: z.string().min(1).max(1200),
+  scores: z.object({
+    correctness: pct,
+    readability: pct,
+    performance: pct,
+    security: pct,
+    maintainability: pct,
+    edgeCases: pct,
+  }),
+  comments: z
+    .array(
+      z.object({
+        line: z.number().int().min(1).max(100000).describe("1-based line in the submitted code"),
+        severity: z.enum(["blocking", "major", "minor", "nit"]),
+        category: z.enum([
+          "correctness",
+          "readability",
+          "performance",
+          "security",
+          "maintainability",
+          "edge-case",
+        ]),
+        comment: z.string().min(1).max(600),
+        suggestion: z.string().min(1).max(600),
+      }),
+    )
+    .max(14),
+  blockingIssues: z.array(z.string().min(1).max(300)).max(6),
+  seniorVerdict: z
+    .string()
+    .min(1)
+    .max(1200)
+    .describe("Why a senior engineer would approve this or ask for changes, in review voice"),
+  testsToAdd: z.array(z.string().min(1).max(300)).max(6),
+});
+export type AiCodeReview = z.infer<typeof aiCodeReviewSchema>;
+
+/** Conceptual nudge for adaptive practice: never the full solution. */
+export const aiPracticeHintSchema = z.object({
+  hint: z.string().min(1).max(900),
+  guidingQuestions: z.array(z.string().min(1).max(300)).min(1).max(3),
+  pitfall: z.string().min(1).max(500),
+});
