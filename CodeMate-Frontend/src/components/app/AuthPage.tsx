@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
+import { PressedLattice } from "@/components/landing/PressedLattice";
 import {
   clearAuthTransitionPending,
   isAuthTransitionActive,
@@ -116,6 +117,7 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
 
   return (
     <main className={`auth-page min-h-screen${handingOff ? " auth-page--handoff" : ""}`}>
+      <PressedLattice tone="paper" cell={52} />
       <div className="auth-page__depth" aria-hidden="true" />
       <header className="auth-header">
         <Link to="/" className="auth-brand" aria-label="CodeMate home">

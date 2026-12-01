@@ -26,7 +26,9 @@ import {
   X,
 } from "lucide-react";
 import { useScrollReveal } from "@/hooks/use-scroll-reveal";
+import { useRakingLight } from "@/hooks/use-raking-light";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
+import { PressedLattice } from "@/components/landing/PressedLattice";
 import { GrowthCta, GrowthShowcase } from "@/components/landing/GrowthShowcase";
 
 export const Route = createFileRoute("/")({
@@ -829,6 +831,7 @@ function StatementFlow() {
 
   return (
     <section className="statement-section" ref={sectionRef} aria-label="From code to understanding">
+      <PressedLattice tone="felt" cell={52} />
       <div className="statement-section__inner">
         <div className="statement-editor">
           <div className="statement-editor__header">
@@ -989,12 +992,15 @@ function ToolList({ title, description, items }: ToolListProps) {
 /* ── Main Landing Page ── */
 
 function LandingPage() {
+  const latticeRef = useRakingLight<HTMLDivElement>();
+
   return (
-    <div className="landing-page">
+    <div className="landing-page" ref={latticeRef}>
       <LandingHeader />
       <main>
         {/* ── Hero Section ── */}
         <section className="landing-hero">
+          <PressedLattice tone="paper" cell={44} trace />
           <div className="landing-hero__grain" aria-hidden="true" />
 
           {/* Hero content: hanging 3D artwork top-center, headline left, CTA right */}
@@ -1031,6 +1037,7 @@ function LandingPage() {
         </section>
 
         <section id="capabilities" className="capabilities-section">
+          <PressedLattice tone="paper" cell={56} />
           <Reveal className="capabilities-section__heading">
             <div>
               <p className="eyebrow eyebrow--quiet">The CodeMate workspace</p>
@@ -1049,6 +1056,7 @@ function LandingPage() {
         </section>
 
         <section className="workbench-section">
+          <PressedLattice tone="graphite" cell={44} />
           <Reveal className="workbench-section__heading">
             <div>
               <p className="eyebrow">From pattern to practice</p>
@@ -1065,6 +1073,7 @@ function LandingPage() {
         <StatementFlow />
 
         <section id="features" className="tools-section">
+          <PressedLattice tone="paper" cell={44} />
           <Reveal className="tools-section__heading">
             <p className="eyebrow eyebrow--quiet">Feature directory</p>
             <h2>

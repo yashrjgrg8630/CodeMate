@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { PressedLattice } from "./PressedLattice";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -506,6 +507,7 @@ export function GrowthShowcase() {
 export function GrowthCta() {
   return (
     <section id="growth-start" className="landing-cta growth-cta">
+      <PressedLattice tone="felt" cell={56} />
       <span className="landing-cta__mark" aria-hidden="true">
         {"{ }"}
       </span>
