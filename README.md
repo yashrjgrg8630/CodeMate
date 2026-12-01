@@ -60,6 +60,17 @@ CodeMate-Project/
 13. **Weekly Growth Intelligence** — Week-over-week report with readiness scores
 14. **History** — Track all past analyses, optimizations, and conversions
 
+### Landing feature directory
+
+The landing page's Features section (the `#features` anchor) lists every implemented capability,
+grouped by the work it supports. Each entry links to its real route:
+
+| Group | Capability (route) |
+|-------|--------------------|
+| Code intelligence | Code Analyzer (`/analyzer`), Solution Optimizer (`/optimizer`), Language Converter (`/converter`), Benchmark (`/benchmark`), History (`/history`) |
+| Interview preparation | Job Analyzer (`/career`), DSA Roadmap (`/roadmap`), Mock Interview (`/interview`), Progress & DNA (`/progress`) |
+| Growth intelligence | Digital Twin (`/twin`), Weakness Detector (`/twin#weaknesses`), Review Simulator (`/review`), Adaptive Practice (`/practice`), Weekly Growth Report (`/twin#weekly-growth`) |
+
 ## Prerequisites
 
 - Node.js 20+

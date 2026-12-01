@@ -13,11 +13,15 @@ import {
   ArrowUpRight,
   Braces,
   BriefcaseBusiness,
+  Fingerprint,
   Gauge,
+  History,
   Menu,
   MessagesSquare,
   Route as RouteIcon,
+  ShieldCheck,
   Sparkles,
+  Target,
   Terminal,
   X,
 } from "lucide-react";
@@ -47,7 +51,7 @@ export const Route = createFileRoute("/")({
 /* ── Navigation ── */
 
 const NAV_LINKS = [
-  { to: "#features-strip", label: "Features", isAnchor: true },
+  { to: "#features", label: "Features", isAnchor: true },
   { to: "#growth", label: "Growth", isAnchor: true },
   { to: "/optimizer", label: "Optimizer", isAnchor: false },
   { to: "/roadmap", label: "Roadmap", isAnchor: false },
@@ -59,7 +63,10 @@ const FEATURE_STRIP_ITEMS = [
   { to: "/analyzer", label: "Code Analyzer", icon: Terminal },
   { to: "/optimizer", label: "Solution Optimizer", icon: Sparkles },
   { to: "/converter", label: "Language Converter", icon: Braces },
-  { to: "/roadmap", label: "DSA Roadmap", icon: RouteIcon },
+  { to: "/benchmark", label: "Benchmark", icon: Gauge },
+  { to: "/twin", label: "Digital Twin", icon: Fingerprint },
+  { to: "/review", label: "Review Simulator", icon: ShieldCheck },
+  { to: "/practice", label: "Adaptive Practice", icon: Target },
   { to: "/interview", label: "Mock Interview", icon: MessagesSquare },
   { to: "/progress", label: "Progress & DNA", icon: Activity },
 ] as const;
@@ -71,11 +78,25 @@ const FEATURE_LINKS = [
   { to: "/optimizer", label: "Solution Optimizer" },
   { to: "/converter", label: "Language Converter" },
   { to: "/benchmark", label: "Benchmark" },
+  { to: "/history", label: "History" },
   { to: "/career", label: "Job Analyzer" },
   { to: "/roadmap", label: "DSA Roadmap" },
+  { to: "/practice", label: "Adaptive Practice" },
   { to: "/interview", label: "Mock Interview" },
   { to: "/progress", label: "Progress & DNA" },
+  { to: "/twin", label: "Digital Twin" },
+  { to: "/twin", label: "Weakness Detector" },
+  { to: "/review", label: "Review Simulator" },
+  { to: "/twin", label: "Weekly Growth Report" },
 ] as const;
+
+type ToolItem = {
+  to: string;
+  label: string;
+  description: string;
+  icon: typeof Terminal;
+  hash?: string;
+};
 
 const CODE_TOOLS = [
   {
@@ -99,10 +120,16 @@ const CODE_TOOLS = [
   {
     to: "/benchmark",
     label: "Benchmark",
-    description: "Run code comparisons and inspect the resulting performance data.",
+    description: "Measure execution time and memory for your own code comparisons.",
     icon: Gauge,
   },
-] as const;
+  {
+    to: "/history",
+    label: "History",
+    description: "Every solution you have run, with its complexity evolution.",
+    icon: History,
+  },
+] as const satisfies readonly ToolItem[];
 
 const CAREER_TOOLS = [
   {
@@ -114,7 +141,7 @@ const CAREER_TOOLS = [
   {
     to: "/roadmap",
     label: "DSA Roadmap",
-    description: "Build and track a structured preparation plan.",
+    description: "Build and track a structured, difficulty-calibrated preparation plan.",
     icon: RouteIcon,
   },
   {
@@ -129,7 +156,47 @@ const CAREER_TOOLS = [
     description: "Review your activity, topic mastery, and algorithm patterns.",
     icon: Activity,
   },
-] as const;
+] as const satisfies readonly ToolItem[];
+
+const GROWTH_TOOLS = [
+  {
+    to: "/twin",
+    label: "Digital Twin",
+    description: "A measured profile built only from your stored analyses, interviews, reviews, and solved problems.",
+    icon: Fingerprint,
+  },
+  {
+    to: "/twin",
+    label: "Weakness Detector",
+    description: "Your recurring defects grouped by cause, each with the line that triggered it and a targeted practice task.",
+    icon: Target,
+    hash: "weaknesses",
+  },
+  {
+    to: "/review",
+    label: "Review Simulator",
+    description: "Submit a patch for severity-ranked inline comments, six dimension scores, and a merge verdict.",
+    icon: ShieldCheck,
+  },
+  {
+    to: "/practice",
+    label: "Adaptive Practice",
+    description: "A queue ordered by revision status, weakest measured topic, and difficulty fit, with conceptual hints.",
+    icon: Target,
+  },
+  {
+    to: "/twin",
+    label: "Weekly Growth Report",
+    description: "Last seven days against the week before: improved, struggling, mastered, and the next actions.",
+    icon: Activity,
+    hash: "weekly-growth",
+  },
+] as const satisfies readonly ToolItem[];
+
+type ToolEntry =
+  | (typeof CODE_TOOLS)[number]
+  | (typeof CAREER_TOOLS)[number]
+  | (typeof GROWTH_TOOLS)[number];
 
 type WorkbenchTab = "analyzer" | "optimizer" | "converter" | "benchmark";
 
@@ -281,6 +348,9 @@ function LandingHeader() {
           {[
             ...NAV_LINKS.filter((n) => !n.isAnchor),
             { to: "/analyzer", label: "Code Analyzer", isAnchor: false },
+            { to: "/twin", label: "Digital Twin", isAnchor: false },
+            { to: "/review", label: "Review Simulator", isAnchor: false },
+            { to: "/practice", label: "Adaptive Practice", isAnchor: false },
             { to: "/progress", label: "Progress & DNA", isAnchor: false },
             { to: "/history", label: "History", isAnchor: false },
           ].map((item) => (
@@ -876,15 +946,13 @@ function StatementFlow() {
   );
 }
 
-function ToolList({
-  title,
-  description,
-  items,
-}: {
+type ToolListProps = {
   title: string;
   description: string;
-  items: typeof CODE_TOOLS | typeof CAREER_TOOLS;
-}) {
+  items: readonly ToolEntry[];
+};
+
+function ToolList({ title, description, items }: ToolListProps) {
   return (
     <div className="tool-list">
       <div className="tool-list__intro">
@@ -895,8 +963,13 @@ function ToolList({
         {items.map((item, index) => {
           const Icon = item.icon;
           return (
-            <Link key={item.to} to={item.to} className="tool-row">
-              <span className="tool-row__index">0{index + 1}</span>
+            <Link
+              key={`${item.to}-${item.label}`}
+              to={item.to}
+              {...("hash" in item && item.hash ? { hash: item.hash } : {})}
+              className="tool-row"
+            >
+              <span className="tool-row__index">{String(index + 1).padStart(2, "0")}</span>
               <span className="tool-row__icon">
                 <Icon size={18} aria-hidden="true" />
               </span>
@@ -970,7 +1043,7 @@ function LandingPage() {
           </Reveal>
           <FeatureMarquee />
           <div className="capabilities-section__foot">
-            <span>Eight connected tools</span>
+            <span>Fourteen connected capabilities</span>
             <span>Scroll to explore</span>
           </div>
         </section>
@@ -991,29 +1064,34 @@ function LandingPage() {
 
         <StatementFlow />
 
-        <section className="tools-section">
+        <section id="features" className="tools-section">
           <Reveal className="tools-section__heading">
-            <p className="eyebrow eyebrow--quiet">Built around real work</p>
+            <p className="eyebrow eyebrow--quiet">Feature directory</p>
             <h2>
               Choose a direction.
               <br />
               Keep your momentum.
             </h2>
             <p>
-              Every tool opens the existing CodeMate workspace, using your account and its real
-              backend features.
+              Every implemented CodeMate capability, grouped by the work it supports. Each entry
+              opens its real page in your workspace with its own account data.
             </p>
           </Reveal>
-          <div className="tools-section__columns">
+          <div className="tools-section__columns tools-section__columns--directory">
             <ToolList
               title="Code intelligence"
-              description="Inspect, transform, and compare the code you are working on."
+              description="Inspect, transform, and measure the code you are working on."
               items={CODE_TOOLS}
             />
             <ToolList
               title="Interview preparation"
               description="Connect your practice with the roles and topics that matter to you."
               items={CAREER_TOOLS}
+            />
+            <ToolList
+              title="Growth intelligence"
+              description="Turn the work you have already done into an honest picture of your growth."
+              items={GROWTH_TOOLS}
             />
           </div>
         </section>

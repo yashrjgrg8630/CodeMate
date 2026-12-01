@@ -296,7 +296,7 @@ function TwinPage() {
         ) : null}
       </section>
 
-      <section className="space-y-4">
+      <section id="weekly-growth" className="scroll-mt-20 space-y-4">
         <header className="space-y-1">
           <p className="font-code text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             LAST SEVEN DAYS vs THE WEEK BEFORE

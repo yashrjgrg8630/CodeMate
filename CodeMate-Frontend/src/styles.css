@@ -11819,3 +11819,57 @@ a.practice-problem-link:hover {
     transform: translateX(60%);
   }
 }
+
+/* ── Landing: feature directory ── */
+.tools-section__columns--directory {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(26px, 3.6vw, 52px);
+}
+
+.tools-section__columns--directory .tool-list {
+  min-width: 0;
+}
+
+.tools-section__columns--directory .tool-list__intro {
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+.tools-section__columns--directory .tool-list__intro p:last-child {
+  max-width: 290px;
+  text-align: left;
+}
+
+.tools-section__columns--directory .tool-row {
+  grid-template-columns: 22px 30px minmax(0, 1fr) 18px;
+  gap: 10px;
+  min-height: 90px;
+}
+
+.tools-section__columns--directory .tool-row__index {
+  padding-top: 26px;
+}
+
+@media (max-width: 1100px) {
+  .tools-section__columns--directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 42px 30px;
+  }
+}
+
+@media (max-width: 760px) {
+  .tools-section__columns--directory {
+    grid-template-columns: 1fr;
+    gap: 46px;
+  }
+
+  .tools-section__columns--directory .tool-row {
+    grid-template-columns: 19px 28px minmax(0, 1fr) 17px;
+    gap: 9px;
+    min-height: 80px;
+  }
+
+  .tools-section__columns--directory .tool-row__index {
+    padding-top: 22px;
+  }
+}
