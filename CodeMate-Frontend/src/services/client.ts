@@ -40,6 +40,14 @@ export class ApiError extends Error {
   }
 }
 
+export interface ApiRequestOptions {
+  /**
+   * Set to false for requests whose caller derives its own state from a 401 (the session
+   * probe), so a rejected refresh does not fan out an extra unauthorized event.
+   */
+  notifyUnauthorized?: boolean;
+}
+
 let refreshPromise: Promise<boolean> | undefined;
 
 async function refreshSession(baseUrl: string): Promise<boolean> {
@@ -57,7 +65,12 @@ async function refreshSession(baseUrl: string): Promise<boolean> {
   return refreshPromise;
 }
 
-async function send<T>(path: string, init: RequestInit, retried: boolean): Promise<T> {
+async function send<T>(
+  path: string,
+  init: RequestInit,
+  retried: boolean,
+  options: ApiRequestOptions = {},
+): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -85,7 +98,7 @@ async function send<T>(path: string, init: RequestInit, retried: boolean): Promi
   if (response.status === 401 && !retried && !AUTH_NO_REFRESH.has(path)) {
     const refreshed = await refreshSession(baseUrl);
     if (refreshed) {
-      return send<T>(path, init, true);
+      return send<T>(path, init, true, options);
     }
   }
 
@@ -105,7 +118,12 @@ async function send<T>(path: string, init: RequestInit, retried: boolean): Promi
     const body = payload as { error?: { message?: string; code?: string } } | undefined;
 
     // Only dispatch unauthorized if the session could not be refreshed
-    if (response.status === 401 && typeof window !== "undefined" && !AUTH_NO_REFRESH.has(path)) {
+    if (
+      response.status === 401 &&
+      typeof window !== "undefined" &&
+      !AUTH_NO_REFRESH.has(path) &&
+      options.notifyUnauthorized !== false
+    ) {
       window.dispatchEvent(new Event("codemate:unauthorized"));
     }
 
@@ -119,6 +137,10 @@ async function send<T>(path: string, init: RequestInit, retried: boolean): Promi
   return payload as T;
 }
 
-export function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  return send<T>(path, init, false);
+export function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return send<T>(path, init, false, options);
 }

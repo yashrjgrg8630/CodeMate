@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ArrowLeft,
@@ -39,11 +39,11 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { AuthPage } from "@/components/app/AuthPage";
 import { InlineTaskFeedback } from "@/components/app/shared";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
 import { usePendingBackgroundTaskCount } from "@/hooks/use-background-task";
-import { getCurrentUser, logout } from "@/services/authService";
+import { SESSION_QUERY_KEY } from "@/hooks/use-session";
+import { logout, type CurrentUser } from "@/services/authService";
 import { cn } from "@/lib/utils";
 
 const CODE_NAV = [
@@ -160,42 +160,17 @@ function SidebarRouteSync({ pathname }: { pathname: string }) {
   return null;
 }
 
-export function AppShell() {
+export function AppShell({ user }: { user: CurrentUser }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [sessionExpired, setSessionExpired] = useState(false);
   const pendingTaskCount = usePendingBackgroundTaskCount();
 
-  const userQuery = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: getCurrentUser,
-    enabled: typeof window !== "undefined",
-    retry: false,
-  });
-
   useEffect(() => {
-    if (userQuery.data === null) return;
-
     document.documentElement.classList.remove("dark");
     document.documentElement.classList.add("workspace-theme");
     return () => document.documentElement.classList.remove("workspace-theme");
-  }, [userQuery.data]);
-
-  useEffect(() => {
-    const onUnauthorized = () => {
-      const hadUser = Boolean(queryClient.getQueryData(["auth", "me"]));
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== "auth",
-      });
-      queryClient.setQueryData(["auth", "me"], null);
-      if (hadUser) {
-        setSessionExpired(true);
-      }
-    };
-    window.addEventListener("codemate:unauthorized", onUnauthorized);
-    return () => window.removeEventListener("codemate:unauthorized", onUnauthorized);
-  }, [queryClient]);
+  }, []);
 
   const logoutMutation = useMutation({
     mutationFn: logout,
@@ -203,24 +178,13 @@ export function AppShell() {
       queryClient.removeQueries({
         predicate: (query) => query.queryKey[0] !== "auth",
       });
-      queryClient.setQueryData(["auth", "me"], null);
+      queryClient.setQueryData(SESSION_QUERY_KEY, null);
       // Leave the protected URL so the sign-in screen is not shown under it.
       void navigate({ to: "/login", replace: true });
     },
   });
 
   const currentLabel = ROUTE_LABELS[pathname] || "Workspace";
-
-  if (userQuery.data === null) {
-    return (
-      <AuthPage
-        redirectTo={pathname}
-        sessionInvalid
-        sessionExpired={sessionExpired}
-        onAuthenticated={() => setSessionExpired(false)}
-      />
-    );
-  }
 
   return (
     <div className="workspace-shell">
@@ -335,10 +299,10 @@ export function AppShell() {
                       ) : null}
                     </span>
                   ) : null}
-                  {userQuery.data ? (
+                  {user ? (
                     <>
                       <span className="workspace-topbar__user hidden lg:inline-flex items-center gap-2 px-2 text-xs font-medium">
-                        <span className="max-w-[160px] truncate">{userQuery.data.name}</span>
+                        <span className="max-w-[160px] truncate">{user.name}</span>
                       </span>
 
                       <Button

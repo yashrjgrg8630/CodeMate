@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import { CodeMateMark } from "@/components/brand/CodeMateLogo";
+import { SESSION_QUERY_KEY, useSession } from "@/hooks/use-session";
 import {
-  getCurrentUser,
   getGoogleOAuthStatus,
   getGoogleOAuthUrl,
   login,
@@ -18,9 +18,7 @@ interface AuthPageProps {
   mode?: AuthMode;
   redirectTo?: string;
   oauthError?: string;
-  sessionInvalid?: boolean;
   sessionExpired?: boolean;
-  onAuthenticated?: () => void;
 }
 
 function safeReturnTo(value: string | undefined): string {
@@ -31,14 +29,7 @@ function safeReturnTo(value: string | undefined): string {
   return value;
 }
 
-export function AuthPage({
-  mode = "login",
-  redirectTo,
-  oauthError,
-  sessionInvalid = false,
-  sessionExpired = false,
-  onAuthenticated,
-}: AuthPageProps) {
+export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpired = false }: AuthPageProps) {
   const isSignup = mode === "signup";
   const returnTo = safeReturnTo(redirectTo);
   const [name, setName] = useState("");
@@ -57,18 +48,16 @@ export function AuthPage({
     staleTime: 60_000,
     retry: false,
   });
-  const existingUserQuery = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: getCurrentUser,
-    enabled: !onAuthenticated,
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-  });
+  // One shared session entry: an already signed-in visitor is sent on, and a fresh sign-in
+  // writes the same cache entry every guard reads.
+  const session = useSession();
+  const redirecting = useRef(false);
 
   useEffect(() => {
-    if (existingUserQuery.data) window.location.assign(returnTo);
-  }, [existingUserQuery.data, returnTo]);
+    if (!session.user || typeof window === "undefined" || redirecting.current) return;
+    redirecting.current = true;
+    window.location.replace(returnTo);
+  }, [session.user, returnTo]);
 
   const authMutation = useMutation({
     mutationFn: () =>
@@ -76,13 +65,7 @@ export function AuthPage({
         ? signup({ name: name.trim(), email: email.trim(), password })
         : login({ email: email.trim(), password }),
     onSuccess: (user: CurrentUser) => {
-      queryClient.setQueryData(["auth", "me"], user);
-      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
-      if (onAuthenticated) {
-        onAuthenticated();
-      } else {
-        window.location.assign(returnTo);
-      }
+      queryClient.setQueryData(SESSION_QUERY_KEY, user);
     },
   });
 
@@ -192,14 +175,6 @@ export function AuthPage({
                 Google sign-in was cancelled or could not be completed. You can try again or use
                 your email.
               </div>
-            ) : null}
-
-            {sessionInvalid && !sessionExpired ? (
-              <p className="auth-session-note">
-                {isSignup
-                  ? "Create an account to continue to your workspace."
-                  : "Sign in to continue to your workspace."}
-              </p>
             ) : null}
 
             <form className="auth-form" onSubmit={submit}>

@@ -5,6 +5,7 @@ export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>) => ({
     ...(typeof search["redirect"] === "string" ? { redirect: search["redirect"] } : {}),
     ...(typeof search["error"] === "string" ? { error: search["error"] } : {}),
+    ...(search["expired"] === true || search["expired"] === "1" ? { expired: true } : {}),
   }),
   head: () => ({
     meta: [
@@ -16,12 +17,13 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { redirect, error } = Route.useSearch();
+  const { redirect, error, expired } = Route.useSearch();
   return (
     <AuthPage
       mode="login"
       {...(redirect ? { redirectTo: redirect } : {})}
       {...(error ? { oauthError: error } : {})}
+      sessionExpired={expired === true}
     />
   );
 }

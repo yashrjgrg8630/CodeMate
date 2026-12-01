@@ -9,7 +9,11 @@ export interface CurrentUser {
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   try {
-    const response = await apiRequest<{ user: CurrentUser }>("/api/auth/me");
+    const response = await apiRequest<{ user: CurrentUser }>(
+      "/api/auth/me",
+      {},
+      { notifyUnauthorized: false },
+    );
     return response.user;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null;
