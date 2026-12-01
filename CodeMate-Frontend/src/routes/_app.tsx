@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AppShell } from "@/components/app/AppShell";
 import { useSession } from "@/hooks/use-session";
@@ -16,20 +16,29 @@ function ProtectedWorkspace() {
   const location = useRouterState({ select: (state) => state.location });
   const navigate = useNavigate();
   const session = useSession();
-  const redirectTo = `${location.pathname}${location.searchStr}`;
   const signedOut = session.user === null;
+  // One navigation per signed-out episode: the location object updates before the layout
+  // unmounts, so an unguarded effect re-fires and nests the redirect parameter.
+  const redirectStarted = useRef(false);
 
   useEffect(() => {
-    if (!signedOut) return;
+    if (!signedOut) {
+      redirectStarted.current = false;
+      return;
+    }
+    if (redirectStarted.current) return;
+    const target = `${location.pathname}${location.searchStr}`;
+    if (target.startsWith("/login") || target.startsWith("/signup")) return;
+    redirectStarted.current = true;
     void navigate({
       to: "/login",
       search: {
-        redirect: redirectTo,
+        redirect: target,
         ...(session.expired ? { expired: true } : {}),
       },
       replace: true,
     });
-  }, [signedOut, session.expired, redirectTo, navigate]);
+  }, [signedOut, session.expired, location.pathname, location.searchStr, navigate]);
 
   if (session.user) return <AppShell user={session.user} />;
 
