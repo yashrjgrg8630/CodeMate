@@ -181,7 +181,14 @@ npm run prisma:deploy    # Apply migrations
 npm run lint             # ESLint
 npm run build            # Vite build + prepare for Antideploy
 npm run build:dev        # Development build
+npm start                # Serve dist/ on 0.0.0.0:$PORT (3000 if PORT is unset)
 ```
+
+`npm start` runs `scripts/serve.mjs`, a dependency-free static server for the built SPA.
+It binds `0.0.0.0` (override with `HOST`) and the port in `PORT`, serves hashed assets
+with long-lived caching, and falls back to `index.html` so `/login` and `/dashboard`
+survive a hard refresh. Container hosts such as Antideploy probe `0.0.0.0:3000`, so a
+loopback-only or hard-coded port is what produces "instance refused connection".
 
 ## Database Setup
 
