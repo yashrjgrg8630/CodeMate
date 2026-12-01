@@ -609,9 +609,11 @@ export async function getTwinProfile(db: Db, userId: string, tz = "UTC"): Promis
   return {
     generatedAt: new Date().toISOString(),
     evidence: {
-      analyses: events.filter((event) => event.kind === "ANALYSIS").length,
-      optimizations: events.filter((event) => event.kind === "OPTIMIZATION").length,
-      conversions: events.filter((event) => event.kind === "CONVERSION").length,
+      // Counted from the stored rows the twin actually reads, so clearing the
+      // dashboard feed cannot make the profile look empty.
+      analyses: analyses.length,
+      optimizations: optimizations.length,
+      conversions: conversions.length,
       interviewsCompleted: completedSessions.length,
       reviews: reviews.length,
       roadmapSolved: completions.filter((completion) => completion.completed).length,
@@ -1079,8 +1081,11 @@ export async function getAdaptivePractice(
 
       const revision = row?.inRevision === true;
       const weakness = topicScore !== null ? 100 - topicScore : 25;
-      const difficultyFit = problem.difficulty === targetDifficulty ? 30 : problem.difficulty === "easy" ? 10 : 0;
-      const priority = (revision ? 1000 : 0) + weakness + difficultyFit;
+      // Difficulty is a gate, not a tiebreak: a struggling topic never jumps to a
+      // hard problem just because the weakness score is high.
+      const difficultyFit =
+        problem.difficulty === targetDifficulty ? 200 : problem.difficulty === "easy" ? 10 : 0;
+      const priority = (revision ? 1000 : 0) + difficultyFit + weakness;
 
       const reason: PracticeCard["reason"] = revision
         ? "revision"
