@@ -1,5 +1,7 @@
 import { useEffect, type CSSProperties } from "react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { PressedLattice } from "@/components/landing/PressedLattice";
+import { useRakingLight } from "@/hooks/use-raking-light";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -161,6 +163,7 @@ function SidebarRouteSync({ pathname }: { pathname: string }) {
 }
 
 export function AppShell({ user }: { user: CurrentUser | null | undefined }) {
+  const shellRef = useRakingLight<HTMLDivElement>();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -187,7 +190,7 @@ export function AppShell({ user }: { user: CurrentUser | null | undefined }) {
   const currentLabel = ROUTE_LABELS[pathname] || "Workspace";
 
   return (
-    <div className="workspace-shell">
+    <div className="workspace-shell" ref={shellRef}>
       <SidebarProvider
         style={
           {
@@ -266,6 +269,7 @@ export function AppShell({ user }: { user: CurrentUser | null | undefined }) {
         </Sidebar>
 
         <SidebarInset className="workspace-main relative z-10">
+          <PressedLattice tone="paper" cell={48} />
           <header className="workspace-topbar-wrap">
             <div className="workspace-topbar">
               <div className="workspace-topbar__inner flex h-14 items-center justify-between gap-3 px-4">

@@ -282,6 +282,9 @@
 }
 
 .workspace-content {
+  /* Lifts the page above the pressed sheet; position only, so no reflow. */
+  position: relative;
+  z-index: 1;
   width: min(100%, 1600px);
   min-height: calc(100vh - 56px);
   padding: clamp(24px, 3.5vw, 48px) clamp(20px, 3.2vw, 48px) 64px;
