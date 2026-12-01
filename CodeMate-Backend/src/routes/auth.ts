@@ -17,7 +17,7 @@ import {
   type MemoryRateLimiter,
   clientIp,
 } from "../middleware/rate-limit.js";
-import { loginBody, signupBody } from "../schemas/requests.js";
+import { loginBody, setPasswordBody, signupBody } from "../schemas/requests.js";
 import {
   toPublicUser,
   type AuthService,
@@ -119,6 +119,12 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
 
   app.get("/me", requireAuth(auth), async (c) => {
     return c.json({ user: toPublicUser(await auth.getUser(c.get("userId"))) });
+  });
+
+  app.post("/set-password", authLimit, requireAuth(auth), async (c) => {
+    const body = await parseBody(c, setPasswordBody);
+    const user = await auth.setPassword({ userId: c.get("userId"), password: body.password });
+    return c.json({ user: toPublicUser(user) });
   });
 
   // ---------- Google OAuth (authorization code + PKCE, state bound to a signed httpOnly cookie) ----------

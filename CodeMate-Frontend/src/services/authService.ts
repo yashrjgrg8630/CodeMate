@@ -5,6 +5,7 @@ export interface CurrentUser {
   email: string;
   name: string;
   avatarUrl?: string | null;
+  hasPassword?: boolean;
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
@@ -53,4 +54,12 @@ export function getGoogleOAuthUrl(returnTo: string): string {
 
 export async function logout(): Promise<void> {
   await apiRequest<{ ok: true }>("/api/auth/logout", { method: "POST" });
+}
+
+export async function setPassword(password: string): Promise<CurrentUser> {
+  const response = await apiRequest<{ user: CurrentUser }>("/api/auth/set-password", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+  return response.user;
 }

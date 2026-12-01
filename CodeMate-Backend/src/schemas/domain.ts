@@ -524,5 +524,6 @@ export const userSchema = z.object({
   email: z.string(),
   name: z.string(),
   avatarUrl: z.string().nullable(),
+  hasPassword: z.boolean(),
 });
 export type PublicUser = z.infer<typeof userSchema>;

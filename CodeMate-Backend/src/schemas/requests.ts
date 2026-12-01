@@ -41,6 +41,10 @@ export const loginBody = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const setPasswordBody = z.object({
+  password: passwordSchema,
+});
+
 export const analysisBody = z.object({ code, language: languageSchema });
 export const optimizationBody = z.object({ code, language: languageSchema });
 export const verifyBody = z.object({ candidateId: z.string().min(1).max(100) });

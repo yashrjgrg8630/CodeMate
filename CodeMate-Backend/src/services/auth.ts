@@ -18,22 +18,20 @@ export interface SessionTokens {
 }
 
 export const toPublicUser = (
-  u: Pick<User, "id" | "email" | "name" | "avatarUrl">,
+  u: Pick<User, "id" | "email" | "name" | "avatarUrl" | "passwordHash">,
 ): PublicUser => ({
   id: u.id,
   email: u.email,
   name: u.name,
   avatarUrl: u.avatarUrl,
+  hasPassword: !!u.passwordHash,
 });
 
 export class AuthService {
   private readonly secret: Uint8Array;
   private dummyHash: Promise<string> | undefined;
 
-  constructor(
-    private readonly env: Env,
-    private readonly db: Db,
-  ) {
+  constructor(private readonly env: Env, private readonly db: Db) {
     this.secret = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
   }
 
@@ -100,6 +98,21 @@ export class AuthService {
     return this.dummyHash;
   }
 
+  async setPassword(input: { userId: string; password: string }): Promise<User> {
+    const user = await this.db.user.findUnique({
+      where: { id: input.userId },
+    });
+    if (!user) throw unauthorized("Account no longer exists.");
+    const passwordHash = await bcrypt.hash(
+      input.password,
+      this.env.BCRYPT_ROUNDS,
+    );
+    return await this.db.user.update({
+      where: { id: input.userId },
+      data: { passwordHash },
+    });
+  }
+
   // ---------- access tokens ----------
 
   private signAccess(userId: string): Promise<string> {
@@ -155,10 +168,7 @@ export class AuthService {
     return { accessToken: await this.signAccess(userId), refreshToken };
   }
 
-  /**
-   * Exchanges a refresh token for a new pair. The presented token is revoked atomically; presenting an
-   * already-used token is treated as theft and revokes the whole rotation family.
-   */
+  /** Exchanges a refresh token for a new pair. The presented token is revoked atomically; presenting an already-used token is treated as theft and revokes the whole rotation family. */
   async rotate(
     rawToken: string,
   ): Promise<{ user: User; tokens: SessionTokens }> {

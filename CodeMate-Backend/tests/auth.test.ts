@@ -76,6 +76,89 @@ describe("POST /api/auth/signup", () => {
   });
 });
 
+describe("POST /api/auth/set-password", () => {
+  it("sets a password for an authenticated Google-only user", async () => {
+    const googleEnv = {
+      GOOGLE_CLIENT_ID: "client-id",
+      GOOGLE_CLIENT_SECRET: "client-secret",
+      GOOGLE_REDIRECT_URI: "http://localhost:8787/api/auth/google/callback",
+    };
+    function fakeGoogle(profile: Record<string, unknown>): typeof fetch {
+      return (async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes("oauth2.googleapis.com/token"))
+          return Response.json({ access_token: "g-token" });
+        if (url.includes("openidconnect.googleapis.com"))
+          return Response.json(profile);
+        return new Response("nope", { status: 404 });
+      }) as typeof fetch;
+    }
+    const c = createCtx(
+      googleEnv,
+      fakeGoogle({
+        sub: "g-setpw",
+        email: "setpw@example.com",
+        email_verified: true,
+        name: "Set Password User",
+      }),
+    );
+    // Sign in with Google
+    const s = new Session(c.app);
+    const r = await s.get("/api/auth/google");
+    const location = new URL(r.res.headers.get("location") ?? "");
+    const state = location.searchParams.get("state") ?? "";
+    const cb = await s.get();
+    expect(cb.status).toBe(302);
+
+    // User should have no password initially
+    const me = await s.get<{ user: { hasPassword: boolean } }>("/api/auth/me");
+    expect(me.body.user.hasPassword).toBe(false);
+
+    // Set password
+    const setPasswordRes = await s.post("/api/auth/set-password", {
+      password: PASSWORD,
+    });
+    expect(setPasswordRes.status).toBe(200);
+    const updatedMe = await s.get<{ user: { hasPassword: boolean } }>("/api/auth/me");
+    expect(updatedMe.body.user.hasPassword).toBe(true);
+
+    // Now login with email/password should work
+    const loginRes = await new Session(c.app).post("/api/auth/login", {
+      email: "setpw@example.com",
+      password: PASSWORD,
+    });
+    expect(loginRes.status).toBe(200);
+  });
+
+  it("rejects unauthenticated requests with 401", async () => {
+    const s = new Session(ctx.app);
+    const r = await s.post<ErrorBody>("/api/auth/set-password", {
+      password: PASSWORD,
+    });
+    expect(r.status).toBe(401);
+    expect(r.body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("rejects invalid (too short) passwords with 400", async () => {
+    const s = await signup(ctx);
+    const r = await s.post<ErrorBody>("/api/auth/set-password", {
+      password: "short",
+    });
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("rejects passwords exceeding 72 bytes with 400", async () => {
+    const s = await signup(ctx);
+    const longPassword = "a".repeat(73);
+    const r = await s.post<ErrorBody>("/api/auth/set-password", {
+      password: longPassword,
+    });
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe("VALIDATION_ERROR");
+  });
+});
+
 describe("POST /api/auth/login", () => {
   it("logs in with correct credentials", async () => {
     await signup(ctx);

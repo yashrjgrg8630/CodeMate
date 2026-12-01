@@ -15,10 +15,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LANGUAGES, type Language } from "@/types/domain";
-import { useQuery } from "@tanstack/react-query";
-import { getCurrentUser } from "@/services/authService";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getCurrentUser, setPassword as setPasswordApi } from "@/services/authService";
 import { useTheme } from "@/hooks/use-theme";
 import { loadPreferences, usePreferences } from "@/hooks/use-preferences";
+import { SESSION_QUERY_KEY } from "@/hooks/use-session";
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({
@@ -50,6 +51,15 @@ function SettingsPage() {
   const [notifications, setNotifications] = useState(preferences.notifications);
   const [target, setTarget] = useState(String(preferences.weeklyTarget));
   const [savedPreferenceKey, setSavedPreferenceKey] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  // Set password state
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   const currentPreferenceKey = JSON.stringify({
     language,
@@ -67,6 +77,33 @@ function SettingsPage() {
     setNotifications(saved.notifications);
     setTarget(String(saved.weeklyTarget));
   }, []);
+
+  async function handleSetPassword() {
+    if (!newPassword || newPassword.length < 8 || newPassword !== confirmPassword) {
+      setPasswordError(
+        newPassword.length < 8
+          ? "Password must be at least 8 characters."
+          : newPassword !== confirmPassword
+            ? "Passwords do not match."
+            : "Enter a password.",
+      );
+      return;
+    }
+    setPasswordSaving(true);
+    setPasswordError(null);
+    setPasswordSuccess(false);
+    try {
+      const updatedUser = await setPasswordApi(newPassword);
+      queryClient.setQueryData(SESSION_QUERY_KEY, updatedUser);
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess(true);
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : "Failed to set password.");
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
 
   function handleSave() {
     const parsedTarget = Number(target);
@@ -90,6 +127,9 @@ function SettingsPage() {
       }),
     );
   }
+
+  const passwordBytes = new TextEncoder().encode(newPassword).length;
+  const passwordValid = newPassword.length >= 8 && passwordBytes <= 72;
 
   return (
     <div className="settings-page space-y-6">
@@ -119,6 +159,69 @@ function SettingsPage() {
               </Label>
               <Input id="email" type="email" value={user?.email ?? ""} readOnly />
             </div>
+            {user?.hasPassword === false ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="new-password" className="text-xs">
+                    New password
+                  </Label>
+                  <Input
+                    id="new-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Enter a new password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={8}
+                    maxLength={200}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm-password" className="text-xs">
+                    Confirm password
+                  </Label>
+                  <Input
+                    id="confirm-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    minLength={8}
+                    maxLength={200}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="show-password"
+                    checked={showPassword}
+                    onChange={(e) => setShowPassword(e.target.checked)}
+                    className="size-3.5"
+                  />
+                  <Label htmlFor="show-password" className="text-xs">
+                    Show password
+                  </Label>
+                </div>
+                {passwordError ? (
+                  <InlineTaskFeedback state="error" message={passwordError} />
+                ) : null}
+                {passwordSuccess ? (
+                  <InlineTaskFeedback
+                    state="success"
+                    label="Password set successfully. You can now sign in with email and password."
+                  />
+                ) : null}
+                <Button
+                  type="button"
+                  onClick={handleSetPassword}
+                  disabled={passwordSaving || !passwordValid || newPassword !== confirmPassword}
+                  className="w-full"
+                >
+                  {passwordSaving ? "Setting password..." : "Set password"}
+                </Button>
+              </>
+            ) : null}
             {userQuery.isError ? (
               <InlineTaskFeedback
                 state="error"
