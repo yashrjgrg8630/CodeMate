@@ -49,7 +49,6 @@ export function AuthPage({
   const [nameTouched, setNameTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
-  const [googleMessage, setGoogleMessage] = useState("");
   const [startingGoogle, setStartingGoogle] = useState(false);
   const queryClient = useQueryClient();
   const googleStatusQuery = useQuery({
@@ -95,7 +94,6 @@ export function AuthPage({
   const showPasswordError =
     (submitted || passwordTouched) && (!password || (isSignup && !passwordValid));
   const googleEnabled = googleStatusQuery.data?.enabled === true;
-  const googleChecking = googleStatusQuery.isPending;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,34 +105,8 @@ export function AuthPage({
     authMutation.mutate();
   }
 
-  async function startGoogle() {
-    if (googleStatusQuery.isError) {
-      const result = await googleStatusQuery.refetch();
-      if (result.isError) {
-        setStartingGoogle(false);
-        setGoogleMessage("Could not verify Google sign-in availability. Please try again.");
-        return;
-      }
-      if (result.data?.enabled !== true) {
-        setStartingGoogle(false);
-        setGoogleMessage(
-          "Google sign-in is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend environment.",
-        );
-        return;
-      }
-      setStartingGoogle(true);
-      window.location.assign(getGoogleOAuthUrl(returnTo));
-      return;
-    }
-    if (googleChecking) return;
-    if (!googleEnabled) {
-      setStartingGoogle(false);
-      setGoogleMessage(
-        "Google sign-in is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend environment.",
-      );
-      return;
-    }
-    setGoogleMessage("");
+  function startGoogle() {
+    if (!googleEnabled || startingGoogle) return;
     setStartingGoogle(true);
     window.location.assign(getGoogleOAuthUrl(returnTo));
   }
@@ -356,43 +328,28 @@ export function AuthPage({
               </button>
             </form>
 
-            <div className="auth-divider">
-              <span />
-              <span>OR</span>
-              <span />
-            </div>
+            {googleEnabled ? (
+              <>
+                <div className="auth-divider">
+                  <span />
+                  <span>OR</span>
+                  <span />
+                </div>
 
-            <button
-              type="button"
-              className="auth-google"
-              onClick={startGoogle}
-              disabled={googleChecking || authMutation.isPending || startingGoogle}
-              aria-describedby={
-                googleEnabled || (!googleStatusQuery.isError && !googleMessage)
-                  ? undefined
-                  : "google-auth-note"
-              }
-            >
-              <GoogleMark />
-              {googleChecking
-                ? "Checking Google sign-in…"
-                : startingGoogle
-                  ? "Connecting to Google…"
-                  : "Continue with Google"}
-            </button>
-
-            {googleMessage ? (
-              <p className="auth-provider-note" id="google-auth-note" role="alert">
-                {googleMessage}
-              </p>
-            ) : googleStatusQuery.data?.enabled === false ? (
-              <p className="auth-provider-note" id="google-auth-note">
-                Google sign-in is not configured yet. Add the OAuth client ID and secret to the
-                backend environment.
-              </p>
+                <button
+                  type="button"
+                  className="auth-google"
+                  onClick={startGoogle}
+                  disabled={authMutation.isPending || startingGoogle}
+                  aria-busy={startingGoogle}
+                >
+                  <GoogleMark />
+                  {startingGoogle ? "Connecting to Google…" : "Continue with Google"}
+                </button>
+              </>
             ) : googleStatusQuery.isError ? (
-              <div className="auth-provider-note" id="google-auth-note">
-                Could not verify Google sign-in availability.{" "}
+              <div className="auth-provider-note">
+                Google sign-in is unavailable right now.{" "}
                 <button
                   type="button"
                   className="auth-inline-action"
