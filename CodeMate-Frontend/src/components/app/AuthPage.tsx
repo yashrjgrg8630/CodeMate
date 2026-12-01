@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Eye, EyeOff, KeyRound, Mail } from "lucide-react";
-import { CodeMateMark } from "@/components/brand/CodeMateLogo";
+import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
 import { SESSION_QUERY_KEY, useSession } from "@/hooks/use-session";
 import {
   getGoogleOAuthStatus,
@@ -99,10 +99,7 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
       <div className="auth-page__depth" aria-hidden="true" />
       <header className="auth-header">
         <Link to="/" className="auth-brand" aria-label="CodeMate home">
-          <CodeMateMark size={34} tone="dark" />
-          <span className="auth-brand__name">
-            CodeMate<span> AI</span>
-          </span>
+          <CodeMateLogo size={34} tone="dark" />
         </Link>
         <Link to="/" className="auth-home-link">
           Back to CodeMate <ArrowRight size={14} />

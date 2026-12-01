@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { useScrollReveal } from "@/hooks/use-scroll-reveal";
-import { CodeMateMark } from "@/components/brand/CodeMateLogo";
+import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
 import { GrowthCta, GrowthShowcase } from "@/components/landing/GrowthShowcase";
 
 export const Route = createFileRoute("/")({
@@ -234,10 +234,7 @@ function LandingHeader() {
       <div className="landing-nav__inner">
         <div className="landing-nav__brand">
           <Link to="/" className="landing-brand" aria-label="CodeMate home">
-            <CodeMateMark size={28} tone="light" />
-            <span>
-              CodeMate<span className="landing-brand__suffix"> AI</span>
-            </span>
+            <CodeMateLogo size={28} tone="light" />
           </Link>
           <nav className="landing-nav__links" aria-label="Product navigation">
             {NAV_LINKS.map((item) =>

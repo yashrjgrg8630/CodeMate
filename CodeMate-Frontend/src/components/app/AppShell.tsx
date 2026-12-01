@@ -207,7 +207,6 @@ export function AppShell({ user }: { user: CurrentUser }) {
               <CodeMateLogo
                 size={32}
                 tone="light"
-                subtitle="Studio Workspace"
                 className="group-data-[collapsible=icon]:hidden"
               />
               <CodeMateLogo
