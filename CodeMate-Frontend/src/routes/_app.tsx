@@ -94,9 +94,7 @@ function SessionScreen({
             />
           ) : null}
           <p className="auth-form-heading__eyebrow">CODEMATE</p>
-          <h1 className="font-display text-xl font-semibold text-[var(--auth-ink,#0f172a)]">
-            {title}
-          </h1>
+          <h1 className="font-display text-xl font-semibold">{title}</h1>
           <p className="mt-2 text-sm opacity-70">{description}</p>
           {action ? <div className="mt-5">{action}</div> : null}
         </div>
