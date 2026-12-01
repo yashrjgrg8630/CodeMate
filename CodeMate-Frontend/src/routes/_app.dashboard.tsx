@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { clearActivities, deleteActivity, getDashboard } from "@/services/progressService";
-import { getCurrentUser } from "@/services/authService";
+import { useSession } from "@/hooks/use-session";
 import { InlineTaskFeedback, LoadingSkeleton, RequestError } from "@/components/app/shared";
 import type { ActivityItem, DashboardData } from "@/types/domain";
 
@@ -122,11 +122,12 @@ const ACTIVITY_ICONS: Record<ActivityItem["kind"], LucideIcon> = {
 
 function DashboardPage() {
   const queryClient = useQueryClient();
-  const userQuery = useQuery({ queryKey: ["auth", "me"], queryFn: getCurrentUser });
+  const session = useSession();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard"],
     queryFn: getDashboard,
-    refetchOnMount: "always",
+    staleTime: 30_000,
+    retry: 1,
   });
 
   const deleteMutation = useMutation({
@@ -157,7 +158,7 @@ function DashboardPage() {
     },
   });
 
-  const firstName = userQuery.data?.name?.trim().split(/\s+/)[0];
+  const firstName = session.user?.name?.trim().split(/\s+/)[0];
   const failedDeleteId =
     deleteMutation.isError && typeof deleteMutation.variables === "string"
       ? deleteMutation.variables

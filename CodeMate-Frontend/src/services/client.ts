@@ -55,6 +55,7 @@ async function refreshSession(baseUrl: string): Promise<boolean> {
     refreshPromise = fetch(`${baseUrl}/api/auth/refresh`, {
       method: "POST",
       credentials: "include",
+      signal: AbortSignal.timeout(10_000),
     })
       .then((response) => response.ok)
       .catch(() => false)
@@ -84,8 +85,16 @@ async function send<T>(
       ...init,
       headers,
       credentials: "include",
+      signal: init.signal ?? AbortSignal.timeout(30_000),
     });
   } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new ApiError(
+        "The request timed out. Please try again.",
+        0,
+        "TIMEOUT",
+      );
+    }
     const reason = error instanceof Error ? error.message : "Unknown fetch error";
     throw new ApiError(
       `The request failed before a response could be read: ${reason}. This may indicate a network or CORS error; check the browser Network panel for the HTTP status.`,

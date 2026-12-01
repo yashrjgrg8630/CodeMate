@@ -107,7 +107,7 @@ describe("POST /api/auth/set-password", () => {
     const r = await s.get("/api/auth/google");
     const location = new URL(r.res.headers.get("location") ?? "");
     const state = location.searchParams.get("state") ?? "";
-    const cb = await s.get();
+    const cb = await s.get(`/api/auth/google/callback?code=abc&state=${state}`);
     expect(cb.status).toBe(302);
 
     // User should have no password initially

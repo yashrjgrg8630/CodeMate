@@ -115,8 +115,8 @@ const mean = (values: number[]): number | null =>
 async function loadEvents(db: Db, userId: string): Promise<EventRow[]> {
   return db.activityEvent.findMany({
     where: { userId },
-    orderBy: { createdAt: "asc" },
-    take: 20000,
+    orderBy: { createdAt: "desc" },
+    take: 1000,
     select: { id: true, kind: true, topic: true, score: true, createdAt: true, meta: true },
   });
 }
@@ -247,12 +247,14 @@ const KIND_TO_ACTIVITY: Record<ActivityKind, ActivityItem["kind"]> = {
 };
 
 export async function getDashboard(db: Db, userId: string): Promise<DashboardData> {
-  const events = await loadEvents(db, userId);
+  const [events, { solved }] = await Promise.all([
+    loadEvents(db, userId),
+    solvedCount(db, userId),
+  ]);
   const count = (kind: ActivityKind): number => events.filter((e) => e.kind === kind).length;
-  const { solved } = await solvedCount(db, userId);
   const scores = await topicScores(db, userId, events);
 
-  const recent = [...events].reverse().slice(0, 10);
+  const recent = events.slice(0, 10);
   return {
     stats: {
       problemsAnalyzed: count("ANALYSIS"),
