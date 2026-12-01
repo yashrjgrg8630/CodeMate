@@ -372,7 +372,7 @@ describe("Google OAuth", () => {
     expect(cb.res.headers.get("location")).toContain("error=oauth");
   });
 
-  it("linking an existing password account drops its password and revokes old sessions", async () => {
+  it("linking an existing password account keeps its password and revokes old sessions", async () => {
     const c = createCtx(
       googleEnv,
       fakeGoogle({
@@ -397,7 +397,7 @@ describe("Google OAuth", () => {
           password: PASSWORD,
         })
       ).status,
-    ).toBe(401);
+    ).toBe(200);
     expect((await old.post("/api/auth/refresh")).status).toBe(401);
     expect(await c.db.user.count()).toBe(1);
   });
