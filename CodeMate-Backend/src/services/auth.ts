@@ -83,8 +83,12 @@ export class AuthService {
     // Always run a bcrypt compare so response time does not reveal whether the email exists.
     const hash = user?.passwordHash ?? (await this.getDummyHash());
     const ok = await bcrypt.compare(input.password, hash);
-    if (!user || !user.passwordHash || !ok)
-      throw unauthorized("Invalid email or password.");
+    if (!user) throw unauthorized("Invalid email or password.");
+    if (!user.passwordHash)
+      throw unauthorized(
+        "This account uses Google sign-in. Sign in with Google, then set a password in your settings.",
+      );
+    if (!ok) throw unauthorized("Invalid email or password.");
     return user;
   }
 
@@ -302,15 +306,14 @@ export class AuthService {
           "This email is linked to a different Google account.",
         );
       }
-      // Linking a password account: Google has verified the email, but signup here never did, so the
-      // password may belong to someone who pre-registered the address. Drop it and kill existing sessions.
+      // Linking Google OAuth to an existing password account: keep the password hash so password
+      // login continues to work. Revoke existing sessions for security since auth methods are changing.
       const [linked] = await this.db.$transaction([
         this.db.user.update({
           where: { id: byEmail.id },
           data: {
             oauthProvider: "google",
             oauthSubject: profile.sub,
-            passwordHash: null,
             avatarUrl: byEmail.avatarUrl ?? profile.picture ?? null,
           },
         }),
