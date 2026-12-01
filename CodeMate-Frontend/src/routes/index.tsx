@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useScrollReveal } from "@/hooks/use-scroll-reveal";
 import { CodeMateMark } from "@/components/brand/CodeMateLogo";
+import { GrowthCta, GrowthShowcase } from "@/components/landing/GrowthShowcase";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/")({
 
 const NAV_LINKS = [
   { to: "#features-strip", label: "Features", isAnchor: true },
+  { to: "#growth", label: "Growth", isAnchor: true },
   { to: "/optimizer", label: "Optimizer", isAnchor: false },
   { to: "/roadmap", label: "Roadmap", isAnchor: false },
   { to: "/benchmark", label: "Benchmark", isAnchor: false },
@@ -1018,6 +1020,9 @@ function LandingPage() {
             />
           </div>
         </section>
+
+        <GrowthShowcase />
+        <GrowthCta />
       </main>
     </div>
   );
