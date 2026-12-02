@@ -1,5 +1,5 @@
 {
-  "entrypoint": "dist/index.html",
+  "entrypoint": "index.js",
   "compatibilityDate": "2026-12-02",
   "modules": [
     {
