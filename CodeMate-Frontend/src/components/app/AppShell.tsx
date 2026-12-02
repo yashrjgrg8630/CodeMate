@@ -44,7 +44,7 @@ import { Button } from "@/components/ui/button";
 import { InlineTaskFeedback } from "@/components/app/shared";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
 import { usePendingBackgroundTaskCount } from "@/hooks/use-background-task";
-import { SESSION_QUERY_KEY } from "@/hooks/use-session";
+import { clearPrivateQueries, SESSION_QUERY_KEY } from "@/hooks/use-session";
 import { logout, type CurrentUser } from "@/services/authService";
 import { cn } from "@/lib/utils";
 
@@ -178,9 +178,7 @@ export function AppShell({ user }: { user: CurrentUser | null | undefined }) {
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== "auth",
-      });
+      clearPrivateQueries(queryClient);
       queryClient.setQueryData(SESSION_QUERY_KEY, null);
       // Leave the protected URL so the sign-in screen is not shown under it.
       void navigate({ to: "/login", replace: true });

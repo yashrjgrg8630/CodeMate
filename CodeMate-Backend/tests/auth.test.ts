@@ -247,6 +247,11 @@ describe("refresh token rotation", () => {
     const victim = new Session(ctx.app);
     victim.jar.set("cm_refresh", { value: legit ?? "", path: "/api/auth" });
     expect((await victim.post("/api/auth/refresh")).status).toBe(401);
+    const access = s.jar.get("cm_access");
+    if (access) {
+      victim.jar.set("cm_access", access);
+      expect((await victim.get("/api/auth/me")).status).toBe(401);
+    }
   });
 
   it("401s without a refresh cookie", async () => {
@@ -261,6 +266,7 @@ describe("refresh token rotation", () => {
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
     expect((await s.post("/api/auth/refresh")).status).toBe(401);
+    expect((await s.get("/api/auth/me")).status).toBe(401);
   });
 });
 
@@ -268,6 +274,7 @@ describe("POST /api/auth/logout", () => {
   it("clears cookies and revokes the refresh token", async () => {
     const s = await signup(ctx);
     const refresh = s.jar.get("cm_refresh");
+    const access = s.jar.get("cm_access");
     const r = await s.post("/api/auth/logout");
     expect(r.status).toBe(200);
     expect(s.jar.has("cm_access")).toBe(false);
@@ -276,6 +283,10 @@ describe("POST /api/auth/logout", () => {
     const again = new Session(ctx.app);
     if (refresh) again.jar.set("cm_refresh", refresh);
     expect((await again.post("/api/auth/refresh")).status).toBe(401);
+    if (access) {
+      again.jar.set("cm_access", access);
+      expect((await again.get("/api/auth/me")).status).toBe(401);
+    }
   });
 });
 

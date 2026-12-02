@@ -10,9 +10,9 @@ export const Route = createFileRoute("/_app")({
 });
 
 /**
- * Route guard for every /_app route. The workspace shell renders immediately;
- * session validation continues in the background. A confirmed user stays, an
- * empty session is sent to login once.
+ * Route guard for every /_app route. Private content stays unmounted until the
+ * backend confirms a session; network failures remain recoverable without
+ * treating an unchecked session as signed out.
  */
 function ProtectedWorkspace() {
   const location = useRouterState({ select: (state) => state.location });
@@ -21,12 +21,15 @@ function ProtectedWorkspace() {
   const redirecting = useRef(false);
   const handoffChecked = useRef(false);
 
-  const currentPath = location.pathname + location.searchStr;
+  const currentPath =
+    location.pathname +
+    location.searchStr +
+    (typeof window === "undefined" ? "" : window.location.hash);
 
   useEffect(() => {
-    if (session.isError || session.isLoading) return;
+    if (session.status === "loading" || session.status === "error") return;
 
-    if (session.user) {
+    if (session.status === "authenticated") {
       // A Google sign-in comes back as a full page load, so the handoff is played
       // here — once the session is actually confirmed, never before.
       if (!handoffChecked.current) {
@@ -49,7 +52,36 @@ function ProtectedWorkspace() {
       ...(returnTo ? { search: { redirect: returnTo } } : {}),
       replace: true,
     });
-  }, [session.user, session.isLoading, session.isError, currentPath, navigate]);
+  }, [session.status, currentPath, navigate]);
 
-  return <AppShell user={session.user} />;
+  if (session.status === "authenticated") {
+    return <AppShell user={session.user} />;
+  }
+  if (session.status === "unauthenticated") return null;
+
+  return (
+    <main
+      className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground"
+      role={session.status === "loading" ? "status" : "alert"}
+      aria-live="polite"
+    >
+      <div className="max-w-sm text-center">
+        <p className="text-sm text-muted-foreground">
+          {session.status === "loading"
+            ? "Checking your session…"
+            : "We couldn’t verify your session. Check your connection and try again."}
+        </p>
+        {session.status === "error" ? (
+          <button
+            type="button"
+            className="mt-4 rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-accent"
+            onClick={session.refetch}
+            disabled={session.isFetching}
+          >
+            {session.isFetching ? "Retrying…" : "Try again"}
+          </button>
+        ) : null}
+      </div>
+    </main>
+  );
 }

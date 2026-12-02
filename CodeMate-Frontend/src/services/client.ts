@@ -52,16 +52,62 @@ let refreshPromise: Promise<boolean> | undefined;
 
 async function refreshSession(baseUrl: string): Promise<boolean> {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${baseUrl}/api/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-      signal: AbortSignal.timeout(10_000),
-    })
-      .then((response) => response.ok)
-      .catch(() => false)
-      .finally(() => {
-        refreshPromise = undefined;
-      });
+    const refresh = async (): Promise<boolean> => {
+      let response: Response;
+      try {
+        response = await fetch(`${baseUrl}/api/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+          signal: AbortSignal.timeout(8_000),
+        });
+      } catch (error) {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("codemate:auth-unavailable"));
+        }
+        if (error instanceof DOMException && error.name === "TimeoutError") {
+          throw new ApiError("Session refresh timed out. Please try again.", 0, "TIMEOUT");
+        }
+        throw new ApiError(
+          "Unable to verify your session. Check your connection and try again.",
+          0,
+          "AUTH_UNAVAILABLE",
+        );
+      }
+
+      if (response.status === 401) return false;
+      if (!response.ok) {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("codemate:auth-unavailable"));
+        }
+        throw new ApiError(
+          `Unable to verify your session (server returned ${response.status}). Please try again.`,
+          response.status,
+          "AUTH_REFRESH_FAILED",
+        );
+      }
+      return true;
+    };
+
+    refreshPromise = (async () => {
+      try {
+        if (typeof navigator !== "undefined" && navigator.locks) {
+          return await navigator.locks.request("codemate-auth-refresh", refresh);
+        }
+        return await refresh();
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("codemate:auth-unavailable"));
+        }
+        throw new ApiError(
+          "Unable to coordinate session refresh. Please try again.",
+          0,
+          "AUTH_REFRESH_FAILED",
+        );
+      }
+    })().finally(() => {
+      refreshPromise = undefined;
+    });
   }
   return refreshPromise;
 }
@@ -85,15 +131,11 @@ async function send<T>(
       ...init,
       headers,
       credentials: "include",
-      signal: init.signal ?? AbortSignal.timeout(30_000),
+      signal: init.signal ?? AbortSignal.timeout(path === "/api/auth/me" ? 8_000 : 30_000),
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") {
-      throw new ApiError(
-        "The request timed out. Please try again.",
-        0,
-        "TIMEOUT",
-      );
+      throw new ApiError("The request timed out. Please try again.", 0, "TIMEOUT");
     }
     const reason = error instanceof Error ? error.message : "Unknown fetch error";
     throw new ApiError(
@@ -136,11 +178,16 @@ async function send<T>(
       window.dispatchEvent(new Event("codemate:unauthorized"));
     }
 
-    throw new ApiError(
-      body?.error?.message ?? `The request failed (${response.status}).`,
-      response.status,
-      body?.error?.code,
-    );
+    const fallbackText =
+      !body?.error?.message &&
+      text &&
+      text.trim().length > 0 &&
+      text.trim().length <= 160 &&
+      !text.trim().startsWith("<")
+        ? `The request failed (${response.status}): ${text.trim()}`
+        : `The request failed (${response.status}).`;
+
+    throw new ApiError(body?.error?.message ?? fallbackText, response.status, body?.error?.code);
   }
 
   return payload as T;

@@ -86,6 +86,30 @@ submits, and honours `prefers-reduced-motion`. Google sign-in returns as a full 
 so it carries a short-lived `sessionStorage` flag and plays the same handoff once the
 session is confirmed.
 
+The only public browser routes are `/`, `/login`, and `/signup`. The complete private
+workspace route tree is nested under the shared `/_app` guard:
+`/dashboard`, `/analyzer`, `/optimizer`, `/converter`, `/benchmark`, `/history`,
+`/career` (Job Analyzer), `/roadmap`, `/interview`, `/practice`, `/progress`, `/review`,
+`/twin`, and `/settings`. The Google OAuth start and callback endpoints are public
+authentication endpoints; there is no separate public workspace route.
+
+The guard withholds the shell and child pages until `/api/auth/me` verifies the
+httpOnly-cookie session. Signed-out visitors go to `/login` with a safe same-origin
+return path, and successful email/password or Google sign-in returns there. Session
+checks are shared through one React Query entry. Refresh requests use browser-wide
+Web Locks where available to serialize refresh-token rotation across tabs; a revoked
+refresh-token family also invalidates its access tokens. Network/server failures keep
+private content blocked and show a retry state instead of being treated as logout.
+Session expiry, logout, and account changes clear cached private queries.
+
+All `/api/*` responses are marked `no-store`. The workspace API router applies
+authentication before every route; its public exceptions are limited to explicitly
+declared auth operations (`signup`, `login`, `refresh`, `logout`, Google OAuth start,
+callback and status) plus the data-free `/health` endpoint. API handlers use the
+verified session's user ID rather than a client-supplied identity and scope user-owned
+records accordingly. `/api/auth/me` and `/api/auth/set-password` also require a valid
+access session.
+
 ## Prerequisites
 
 - Node.js 20+

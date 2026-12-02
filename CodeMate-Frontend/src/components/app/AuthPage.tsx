@@ -10,7 +10,7 @@ import {
   markAuthTransitionPending,
   startAuthTransition,
 } from "@/lib/auth-transition";
-import { SESSION_QUERY_KEY, useSession } from "@/hooks/use-session";
+import { clearPrivateQueries, SESSION_QUERY_KEY, useSession } from "@/hooks/use-session";
 import {
   getGoogleOAuthStatus,
   getGoogleOAuthUrl,
@@ -36,7 +36,12 @@ function safeReturnTo(value: string | undefined): string {
   return value;
 }
 
-export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpired = false }: AuthPageProps) {
+export function AuthPage({
+  mode = "login",
+  redirectTo,
+  oauthError,
+  sessionExpired = false,
+}: AuthPageProps) {
   const isSignup = mode === "signup";
   const returnTo = safeReturnTo(redirectTo);
   const [name, setName] = useState("");
@@ -66,10 +71,10 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
   // `redirecting` in its success handler and is carried in by the transition instead.
   useEffect(() => {
     if (redirecting.current || isAuthTransitionActive()) return;
-    if (!session.user || typeof window === "undefined") return;
+    if (session.status !== "authenticated" || typeof window === "undefined") return;
     redirecting.current = true;
     void navigate({ to: returnTo as never, replace: true });
-  }, [session.user, returnTo, navigate]);
+  }, [session.status, returnTo, navigate]);
 
   const authMutation = useMutation({
     mutationFn: () =>
@@ -81,6 +86,7 @@ export function AuthPage({ mode = "login", redirectTo, oauthError, sessionExpire
       // screen over to the transition, and let it open the workspace.
       redirecting.current = true;
       clearAuthTransitionPending();
+      clearPrivateQueries(queryClient);
       queryClient.setQueryData(SESSION_QUERY_KEY, user);
       setHandingOff(true);
       startAuthTransition({ to: returnTo });

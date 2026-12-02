@@ -115,8 +115,8 @@ export class AuthService {
 
   // ---------- access tokens ----------
 
-  private signAccess(userId: string): Promise<string> {
-    return new SignJWT({})
+  private signAccess(userId: string, familyId: string): Promise<string> {
+    return new SignJWT({ sid: familyId })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(userId)
       .setIssuer(ISSUER)
@@ -127,17 +127,34 @@ export class AuthService {
   }
 
   async verifyAccess(token: string): Promise<string> {
+    let userId: string;
+    let familyId: string;
     try {
       const { payload } = await jwtVerify(token, this.secret, {
         algorithms: ["HS256"],
         issuer: ISSUER,
         audience: ACCESS_AUDIENCE,
       });
-      if (!payload.sub) throw new Error("missing sub");
-      return payload.sub;
+      if (!payload.sub || typeof payload["sid"] !== "string") {
+        throw new Error("missing session claims");
+      }
+      userId = payload.sub;
+      familyId = payload["sid"];
     } catch {
       throw unauthorized("Session expired or invalid.");
     }
+
+    const activeSession = await this.db.refreshToken.findFirst({
+      where: {
+        userId,
+        familyId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+    if (!activeSession) throw unauthorized("Session expired or revoked.");
+    return userId;
   }
 
   // ---------- refresh tokens (opaque, hashed, rotated, reuse-detected) ----------
@@ -165,7 +182,10 @@ export class AuthService {
         expiresAt: this.refreshExpiry(),
       },
     });
-    return { accessToken: await this.signAccess(userId), refreshToken };
+    return {
+      accessToken: await this.signAccess(userId, familyId),
+      refreshToken,
+    };
   }
 
   /** Exchanges a refresh token for a new pair. The presented token is revoked atomically; presenting an already-used token is treated as theft and revokes the whole rotation family. */
