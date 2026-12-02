@@ -10,6 +10,7 @@
     "build:dev": "vite build --mode development",
     "preview": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
+    "test:api-proxy": "node --test tests/api-proxy.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

@@ -166,6 +166,13 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
     const challenge = createHash("sha256").update(verifier).digest("base64url");
     const requestedReturnTo = c.req.query("returnTo");
     const returnTo = safeReturnTo(requestedReturnTo, env.FRONTEND_ORIGIN);
+    const redirectUri =
+      returnTo && isCloudflarePagesPreviewOrigin(new URL(returnTo).origin)
+        ? new URL(
+            "/api/auth/google/callback",
+            new URL(returnTo).origin,
+          ).toString()
+        : (env.GOOGLE_REDIRECT_URI ?? "");
 
     setCookie(
       c,
@@ -174,6 +181,7 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
         state,
         verifier,
         ...(returnTo ? { returnTo } : {}),
+        redirectUri,
       }),
       {
         ...cookieBase(),
@@ -186,7 +194,7 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
     const url = new URL(GOOGLE_AUTH_URL);
     url.search = new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID ?? "",
-      redirect_uri: env.GOOGLE_REDIRECT_URI ?? "",
+      redirect_uri: redirectUri,
       response_type: "code",
       scope: "openid email profile",
       state,
@@ -219,7 +227,12 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
     if (c.req.query("error") || !cookie || !code || !state)
       return fail("missing_params");
 
-    let saved: { state: string; verifier: string; returnTo?: string };
+    let saved: {
+      state: string;
+      verifier: string;
+      returnTo?: string;
+      redirectUri?: string;
+    };
     try {
       saved = await auth.verifyOAuthState(cookie);
     } catch {
@@ -235,7 +248,7 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
           code,
           client_id: env.GOOGLE_CLIENT_ID ?? "",
           client_secret: env.GOOGLE_CLIENT_SECRET ?? "",
-          redirect_uri: env.GOOGLE_REDIRECT_URI ?? "",
+          redirect_uri: saved.redirectUri ?? env.GOOGLE_REDIRECT_URI ?? "",
           grant_type: "authorization_code",
           code_verifier: saved.verifier,
         }),

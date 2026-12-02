@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { proxyApiRequest } from "../server/api-proxy";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -47,6 +48,25 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (new URL(request.url).pathname.startsWith("/api/")) {
+        const backendBaseUrl = import.meta.env["VITE_API_URL"];
+        if (!backendBaseUrl) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: "API_PROXY_NOT_CONFIGURED",
+                message: "VITE_API_URL is required for the Pages API proxy.",
+              },
+            }),
+            {
+              status: 503,
+              headers: { "content-type": "application/json; charset=utf-8" },
+            },
+          );
+        }
+        return await proxyApiRequest(request, backendBaseUrl);
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

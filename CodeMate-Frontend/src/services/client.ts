@@ -19,15 +19,15 @@ export function getApiBaseUrl(): string {
     if (isLocalhost) {
       return window.location.origin;
     }
-    const configured = import.meta.env["VITE_API_URL"];
-    if (configured) return configured.replace(/\/+$/, "");
-    if (window.location.hostname === PRODUCTION_FRONTEND_HOSTNAME) {
-      return PRODUCTION_API_URL;
-    }
     if (
       window.location.hostname === CLOUDFLARE_PAGES_HOSTNAME ||
       CLOUDFLARE_PAGES_PREVIEW_HOSTNAME.test(window.location.hostname)
     ) {
+      return window.location.origin;
+    }
+    const configured = import.meta.env["VITE_API_URL"];
+    if (configured) return configured.replace(/\/+$/, "");
+    if (window.location.hostname === PRODUCTION_FRONTEND_HOSTNAME) {
       return PRODUCTION_API_URL;
     }
     return window.location.origin;

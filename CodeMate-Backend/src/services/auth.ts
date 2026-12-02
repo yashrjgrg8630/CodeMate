@@ -263,6 +263,7 @@ export class AuthService {
     state: string;
     verifier: string;
     returnTo?: string;
+    redirectUri?: string;
   }): Promise<string> {
     return new SignJWT(payload)
       .setProtectedHeader({ alg: "HS256" })
@@ -273,9 +274,12 @@ export class AuthService {
       .sign(this.secret);
   }
 
-  async verifyOAuthState(
-    token: string,
-  ): Promise<{ state: string; verifier: string; returnTo?: string }> {
+  async verifyOAuthState(token: string): Promise<{
+    state: string;
+    verifier: string;
+    returnTo?: string;
+    redirectUri?: string;
+  }> {
     try {
       const { payload } = await jwtVerify(token, this.secret, {
         algorithms: ["HS256"],
@@ -292,6 +296,9 @@ export class AuthService {
         verifier: payload["verifier"],
         ...(typeof payload["returnTo"] === "string"
           ? { returnTo: payload["returnTo"] }
+          : {}),
+        ...(typeof payload["redirectUri"] === "string"
+          ? { redirectUri: payload["redirectUri"] }
           : {}),
       };
     } catch {

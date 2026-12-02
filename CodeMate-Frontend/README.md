@@ -48,8 +48,16 @@ assets and route handling in the same deployment. The build emits the module ent
 during prerender preview; it does not replace the worker with static files.
 Set the public build variable `VITE_API_URL` to `https://codemateproject.antideploy.app` for both
 Production and Preview in the existing Cloudflare Pages project. The tracked `.env.production`
-already contains this value, and the frontend also uses it as the fallback for this project's
-`*.codemate-ai.pages.dev` preview URLs.
+already contains this value. On Pages, browser API calls stay on the Pages origin and the Nitro
+Worker forwards `/api/*` to this backend, forwarding cookies and removing the backend cookie
+`Domain` attribute so authentication cookies are first-party to the Pages host.
+
+For Google OAuth on the production Pages domain, register this exact authorized redirect URI in
+Google Cloud Console:
+`https://codemate-ai.pages.dev/api/auth/google/callback`
+Each Pages preview hostname needs its own exact URI too; Google OAuth does not support wildcard
+redirect URIs. The backend derives the callback from the validated Pages return URL and retains it
+in signed OAuth state so the code exchange uses the same URI.
 
 For Antideploy's existing static hosting, use `npm run build:antideploy`; it prepares the SPA shell
 in `dist`. The `codemate-ai.antideploy.app` frontend falls back to

@@ -397,11 +397,21 @@ describe("Google OAuth", () => {
     GOOGLE_REDIRECT_URI: "http://localhost:8787/api/auth/google/callback",
   };
 
-  function fakeGoogle(profile: Record<string, unknown>): typeof fetch {
-    return (async (input: string | URL | Request) => {
+  function fakeGoogle(
+    profile: Record<string, unknown>,
+    exchangedRedirectUris?: string[],
+  ): typeof fetch {
+    return (async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes("oauth2.googleapis.com/token"))
+      if (url.includes("oauth2.googleapis.com/token")) {
+        if (exchangedRedirectUris) {
+          exchangedRedirectUris.push(
+            new URLSearchParams(String(init?.body ?? "")).get("redirect_uri") ??
+              "",
+          );
+        }
         return Response.json({ access_token: "g-token" });
+      }
       if (url.includes("openidconnect.googleapis.com"))
         return Response.json(profile);
       return new Response("nope", { status: 404 });
@@ -411,7 +421,7 @@ describe("Google OAuth", () => {
   async function start(
     c: Ctx,
     returnTo?: string,
-  ): Promise<{ s: Session; state: string }> {
+  ): Promise<{ s: Session; state: string; redirectUri: string }> {
     const s = new Session(c.app);
     const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
     const r = await s.get(`/api/auth/google${query}`);
@@ -420,24 +430,34 @@ describe("Google OAuth", () => {
     expect(location.host).toBe("accounts.google.com");
     expect(location.searchParams.get("code_challenge_method")).toBe("S256");
     expect(location.searchParams.get("scope")).toContain("email");
-    return { s, state: location.searchParams.get("state") ?? "" };
+    return {
+      s,
+      state: location.searchParams.get("state") ?? "",
+      redirectUri: location.searchParams.get("redirect_uri") ?? "",
+    };
   }
 
   it("completes the code flow and creates a user", async () => {
+    const exchangedRedirectUris: string[] = [];
     const c = createCtx(
       googleEnv,
-      fakeGoogle({
-        sub: "g-123",
-        email: "New@Gmail.com",
-        email_verified: true,
-        name: "New User",
-        picture: "https://img/x.png",
-      }),
+      fakeGoogle(
+        {
+          sub: "g-123",
+          email: "New@Gmail.com",
+          email_verified: true,
+          name: "New User",
+          picture: "https://img/x.png",
+        },
+        exchangedRedirectUris,
+      ),
     );
-    const { s, state } = await start(c);
+    const { s, state, redirectUri } = await start(c);
+    expect(redirectUri).toBe(googleEnv.GOOGLE_REDIRECT_URI);
     const cb = await s.get(`/api/auth/google/callback?code=abc&state=${state}`);
     expect(cb.status).toBe(302);
     expect(cb.res.headers.get("location")).toBe(`${ORIGIN}/dashboard`);
+    expect(exchangedRedirectUris).toEqual([redirectUri]);
     const me = await s.get<{ user: { email: string; avatarUrl: string } }>(
       "/api/auth/me",
     );
@@ -463,25 +483,45 @@ describe("Google OAuth", () => {
     expect((await s.get("/api/auth/me")).status).toBe(200);
   });
 
-  it("returns Google sign-in to the allowed Pages preview and sets cross-site cookies", async () => {
-    const previewOrigin = "https://355a6170.codemate-ai.pages.dev";
-    const c = createCtx(
-      googleEnv,
-      fakeGoogle({
-        sub: "g-preview",
-        email: "preview@example.com",
-        email_verified: true,
-        name: "Preview User",
-      }),
-    );
-    const { s, state } = await start(c, `${previewOrigin}/dashboard`);
-    const cb = await s.get(`/api/auth/google/callback?code=abc&state=${state}`);
+  it.each([
+    "https://codemate-ai.pages.dev",
+    "https://355a6170.codemate-ai.pages.dev",
+  ])(
+    "returns Google sign-in to Pages origin %s and keeps the session after refresh",
+    async (pagesOrigin) => {
+      const exchangedRedirectUris: string[] = [];
+      const c = createCtx(
+        googleEnv,
+        fakeGoogle(
+          {
+            sub: "g-preview",
+            email: "preview@example.com",
+            email_verified: true,
+            name: "Preview User",
+          },
+          exchangedRedirectUris,
+        ),
+      );
+      const expectedRedirectUri = `${pagesOrigin}/api/auth/google/callback`;
+      const { s, state, redirectUri } = await start(
+        c,
+        `${pagesOrigin}/dashboard`,
+      );
+      expect(redirectUri).toBe(expectedRedirectUri);
+      const cb = await s.get(
+        `/api/auth/google/callback?code=abc&state=${state}`,
+      );
 
-    expect(cb.res.headers.get("location")).toBe(`${previewOrigin}/dashboard`);
-    const cookies = cb.res.headers.getSetCookie().join("\n");
-    expect(cookies).toMatch(/cm_access=.*SameSite=None/i);
-    expect(cookies).toMatch(/cm_access=[^\n]*; Secure/i);
-  });
+      expect(cb.res.headers.get("location")).toBe(`${pagesOrigin}/dashboard`);
+      expect(exchangedRedirectUris).toEqual([expectedRedirectUri]);
+      const cookies = cb.res.headers.getSetCookie().join("\n");
+      expect(cookies).toMatch(/cm_access=.*SameSite=None/i);
+      expect(cookies).toMatch(/cm_access=[^\n]*; Secure/i);
+      expect((await s.get("/api/auth/me")).status).toBe(200);
+      expect((await s.post("/api/auth/refresh")).status).toBe(200);
+      expect((await s.get("/api/auth/me")).status).toBe(200);
+    },
+  );
 
   it("ignores an external OAuth return URL", async () => {
     const c = createCtx(
