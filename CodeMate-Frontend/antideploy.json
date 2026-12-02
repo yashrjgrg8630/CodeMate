@@ -1,9 +1,9 @@
 {
-  "entrypoint": "index.js",
+  "entrypoint": "index-js",
   "compatibilityDate": "2026-12-02",
   "modules": [
     {
-      "name": "index.js",
+      "name": "index-js",
       "type": "text",
       "path": "dist/index.html"
     }
