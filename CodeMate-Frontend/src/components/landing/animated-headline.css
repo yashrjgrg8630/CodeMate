@@ -7,10 +7,10 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  /* Five reserved lines: the shortest phrase sits on the same baseline as the
+  /* Three reserved lines: the shortest phrase sits on the same baseline as the
      longest, so nothing below the headline ever moves no matter which swap is
      in progress. Reserve enough for the widest entry that can land. */
-  min-height: calc(5 * 0.92em + 0.12em);
+  min-height: calc(3 * 0.92em + 0.12em);
   margin: 0 0 0 -0.04em;
   color: #16191d;
   font-family: var(--font-display);
@@ -68,25 +68,6 @@
 
 .hero-rotate__word + .hero-rotate__word {
   margin-left: 0.24em;
-}
-
-/* ── Portal: the words keep the same reserved space before and after a swap. ──
-   When a phrase leaves or arrives the stage is invisible long before the
-   characters arrive. The portal guarantees there is no name for the text to
-   occupy while the transformation is in flight. */
-.hero-rotate[data-phase="out"] .hero-rotate__stack,
-.hero-rotate[data-phase="in"] .hero-rotate__stack {
-  transform: scale(0.997) translateZ(0);
-  opacity: 0;
-  filter: blur(1.4px);
-  /* The words stay rooted to the same baseline so nothing jumps. */
-  transform-origin: bottom center;
-}
-
-.hero-rotate[data-phase="idle"] .hero-rotate__stack {
-  opacity: 1;
-  filter: blur(0);
-  transform: none;
 }
 
 /* ── Exit: the phrase comes apart.
@@ -351,7 +332,7 @@
 @media (max-width: 640px) {
   .landing-hero .hero-rotate {
     font-size: clamp(2.05rem, 9.4vw, 3.4rem);
-    min-height: calc(5 * 0.92em + 0.08em);
+    min-height: calc(4 * 0.92em + 0.08em);
   }
 
   .hero-rotate__char,
@@ -386,7 +367,6 @@
   .hero-rotate__stack {
     transition: opacity 200ms ease;
   }
-
   .hero-rotate[data-phase="out"] .hero-rotate__stack {
     opacity: 0;
     filter: blur(0);

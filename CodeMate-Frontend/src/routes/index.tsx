@@ -283,6 +283,8 @@ function Reveal({ children, className }: { children: ReactNode; className?: stri
 
 /* ── Redesigned Navbar ── */
 
+const NAV_GLOW_SCROLL_THRESHOLD = 16;
+
 function LandingHeader() {
   const [compact, setCompact] = useState(false);
   const [glow, setGlow] = useState(false);
@@ -291,7 +293,7 @@ function LandingHeader() {
   useEffect(() => {
     let rafId = 0;
     let lastCompact = window.scrollY > 48;
-    let lastGlow = window.scrollY > 16;
+    let lastGlow = window.scrollY > NAV_GLOW_SCROLL_THRESHOLD;
     setCompact(lastCompact);
     setGlow(lastGlow);
 
@@ -299,7 +301,7 @@ function LandingHeader() {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        const nextGlow = window.scrollY > 16;
+        const nextGlow = window.scrollY > NAV_GLOW_SCROLL_THRESHOLD;
         if (nextGlow !== lastGlow) {
           lastGlow = nextGlow;
           setGlow(nextGlow);

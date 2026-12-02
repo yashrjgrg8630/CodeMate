@@ -24,6 +24,7 @@ import "./animated-headline.css";
  */
 
 type Phase = "idle" | "out" | "in";
+type CharacterStyle = CSSProperties & { "--hl-i": number };
 
 type AnimatedHeadlineProps = {
   phrases: readonly string[];
@@ -32,8 +33,8 @@ type AnimatedHeadlineProps = {
   className?: string;
 };
 
-const OUT_MS = 720;
-const IN_MS = 980;
+const OUT_MS = 1000;
+const IN_MS = 1450;
 const REDUCED_OUT_MS = 220;
 const REDUCED_IN_MS = 220;
 
@@ -150,6 +151,31 @@ export function AnimatedHeadline({ phrases, intervalMs = 5000, className }: Anim
   }, [intervalMs, phrases.length]);
 
   const phrase = phrases[index] ?? phrases[0] ?? "";
+  let characterIndex = 0;
+  const words = phrase.split(" ").map((word, wordIndex) => (
+    <span className="hero-rotate__word" key={`${index}-${wordIndex}`}>
+      {Array.from(word).map((character, characterInWord) => {
+        const currentCharacterIndex = characterIndex++;
+        const style: CharacterStyle = {
+          ...scatter(currentCharacterIndex),
+          ...particleStyle(currentCharacterIndex),
+          ...jitter(currentCharacterIndex, characterInWord),
+          "--hl-i": currentCharacterIndex,
+        };
+
+        return (
+          <span
+            className="hero-rotate__char"
+            key={`${index}-${wordIndex}-${characterInWord}`}
+            style={style}
+            data-char={character}
+          >
+            {character}
+          </span>
+        );
+      })}
+    </span>
+  ));
 
   return (
     <h1
@@ -162,34 +188,7 @@ export function AnimatedHeadline({ phrases, intervalMs = 5000, className }: Anim
 
       {/* The performance. When the text is on screen this stack is perfectly flat. */}
       <span className="hero-rotate__stack" aria-hidden="true">
-        {phrase
-          .split(" ")
-          .flatMap((word, wordIndex) => {
-            const characters = Array.from(word);
-            if (characters.length === 0) return [];
-            return characters.map((character, characterInWord) => {
-              const wordScatter = scatter(wordIndex);
-              const charScatter = scatter(wordIndex * 197 + characterInWord * 31);
-              const jitterStyle = jitter(wordIndex * 61 + characterInWord * 7, characterInWord);
-              const style: CSSProperties = {
-                ...wordScatter,
-                ...charScatter,
-                ...jitterStyle,
-                "--hl-i": wordIndex * characters.length + characterInWord,
-              };
-              return (
-                <span
-                  className="hero-rotate__char"
-                  key={`${index}-${wordIndex}-${characterInWord}`}
-                  style={style}
-                  data-char={character}
-                >
-                  {character}
-                </span>
-              );
-            });
-          })
-          .filter(Boolean)}
+        {words}
 
         {/* A thin emerald beam that slides across the words as the phrase changes. */}
         <span className="hero-rotate__beam" aria-hidden="true" />
