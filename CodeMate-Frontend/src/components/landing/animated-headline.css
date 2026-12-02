@@ -1,0 +1,401 @@
+/* The hero headline, performed.
+   Scope: .hero-rotate and its characters. The h1 keeps the landing page's
+   display face, weight, tracking, ink and reserved lane. Only the transform,
+   filter, opacity and shadow are animated; everything else is layout. */
+
+.landing-hero .hero-rotate {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  /* Five reserved lines: the shortest phrase sits on the same baseline as the
+     longest, so nothing below the headline ever moves no matter which swap is
+     in progress. Reserve enough for the widest entry that can land. */
+  min-height: calc(5 * 0.92em + 0.12em);
+  margin: 0 0 0 -0.04em;
+  color: #16191d;
+  font-family: var(--font-display);
+  font-size: clamp(2.7rem, 5.3vw, 5.1rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  overflow: visible;
+}
+
+.hero-rotate__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The container that owns the reserved lane and the 3D camera. */
+.hero-rotate__stack {
+  display: block;
+  position: relative;
+  width: 100%;
+  /* Anchor the stack to the bottom of the reserved lane so the center of
+     gravity of the type never shifts as phrases swap. */
+  transform-origin: bottom center;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+/* All characters live in one 3D layer so they can rotate and translate
+   independently without any flattening, clipping or blurring of the edges. */
+.hero-rotate__char {
+  display: inline-block;
+  position: relative;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  /* Preserve sub-pixel quality so letters never look soft while they travel. */
+  will-change: transform, opacity, filter;
+  pointer-events: none;
+}
+
+/* The characters that live inside a word. Each word is a separate 3D layer so
+   words can drift across the stage while the phrase is breaking apart. */
+.hero-rotate__word {
+  display: inline-block;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+}
+
+.hero-rotate__word + .hero-rotate__word {
+  margin-left: 0.24em;
+}
+
+/* ── Portal: the words keep the same reserved space before and after a swap. ──
+   When a phrase leaves or arrives the stage is invisible long before the
+   characters arrive. The portal guarantees there is no name for the text to
+   occupy while the transformation is in flight. */
+.hero-rotate[data-phase="out"] .hero-rotate__stack,
+.hero-rotate[data-phase="in"] .hero-rotate__stack {
+  transform: scale(0.997) translateZ(0);
+  opacity: 0;
+  filter: blur(1.4px);
+  /* The words stay rooted to the same baseline so nothing jumps. */
+  transform-origin: bottom center;
+}
+
+.hero-rotate[data-phase="idle"] .hero-rotate__stack {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+/* ── Exit: the phrase comes apart.
+   Characters lift off the baseline first, drift along their own vectors with
+   a little depth, and only then lose focus and vanish. The stagger is small
+   enough that the word stays readable until it is already leaving. */
+.hero-rotate[data-phase="out"] .hero-rotate__char {
+  animation: hero-char-out 720ms cubic-bezier(0.36, 0.02, 0.66, 0.3) both;
+  animation-delay: calc(var(--hl-i) * 7ms);
+}
+
+@keyframes hero-char-out {
+  0% {
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale(1);
+    opacity: 1;
+    filter: blur(0);
+    text-shadow: none;
+  }
+  30% {
+    transform: translate3d(
+        calc(var(--hl-dx) * 0.18),
+        calc(var(--hl-dy) * 0.18 - 0.14em),
+        calc(var(--hl-dz) * 0.42)
+      )
+      rotateX(calc(var(--hl-rx) * 0.35)) rotateY(calc(var(--hl-ry) * 0.35)) scale(1.03);
+    opacity: 1;
+    filter: blur(0.3px);
+    text-shadow: 0 0 22px rgba(26, 107, 60, 0.3);
+  }
+  72% {
+    transform: translate3d(
+        calc(var(--hl-dx) * 0.4),
+        calc(var(--hl-dy) * 0.42 - 0.18em),
+        calc(var(--hl-dz) * 0.58)
+      )
+      rotateX(calc(var(--hl-rx) * 0.52)) rotateY(calc(var(--hl-ry) * 0.52)) scale(0.94);
+    opacity: 1;
+    filter: blur(1.2px);
+  }
+  100% {
+    transform: translate3d(var(--hl-dx), var(--hl-dy), var(--hl-dz)) rotateX(var(--hl-rx))
+      rotateY(var(--hl-ry)) scale(0.66);
+    opacity: 0;
+    filter: blur(8px);
+    text-shadow: 0 0 14px rgba(26, 107, 60, 0);
+  }
+}
+
+/* ── Enter: the next phrase assembles.
+   The characters arrive slightly oversized and out of focus on the far side
+   of the stage, drift in along the same vectors, and snap flat. The overshoot
+   lives in the bezier, not a keyframe, so the settle reads as physical rather
+   than bouncy. */
+.hero-rotate[data-phase="in"] .hero-rotate__char {
+  animation: hero-char-in 980ms cubic-bezier(0.16, 0.86, 0.2, 1.02) both;
+  animation-delay: calc(var(--hl-i) * 12ms);
+}
+
+@keyframes hero-char-in {
+  0% {
+    transform: translate3d(
+        calc(var(--hl-dx) * -0.62),
+        calc(var(--hl-dy) * -0.62 + 0.16em),
+        calc(var(--hl-dz) * 0.62)
+      )
+      rotateX(calc(var(--hl-rx) * -0.3)) rotateY(calc(var(--hl-ry) * -0.3)) scale(0.72);
+    opacity: 0;
+    filter: blur(8px);
+    text-shadow: 0 0 18px rgba(26, 107, 60, 0.4);
+  }
+  38% {
+    transform: translate3d(
+        calc(var(--hl-dx) * 0.1),
+        calc(var(--hl-dy) * 0.12 - 0.02em),
+        calc(var(--hl-dz) * 0.05)
+      )
+      rotateX(calc(var(--hl-rx) * 0.2)) rotateY(calc(var(--hl-ry) * 0.2)) scale(1.04);
+    opacity: 1;
+    filter: blur(1.6px);
+  }
+  62% {
+    transform: translate3d(
+        calc(var(--hl-dx) * 0.04),
+        calc(var(--hl-dy) * 0.05 - 0.01em),
+        calc(var(--hl-dz) * 0.01)
+      )
+      rotateX(calc(var(--hl-rx) * 0.08)) rotateY(calc(var(--hl-ry) * 0.08)) scale(0.995);
+    opacity: 1;
+    filter: blur(0.6px);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+    text-shadow: 0 0 0 rgba(26, 107, 60, 0);
+  }
+}
+
+/* ── The emerald beam: a thin light that crosses the headline as the phrase
+   changes. It is a reflection of the movement, never a coloured wash over the
+   words. */
+.hero-rotate__beam {
+  position: absolute;
+  left: -4%;
+  bottom: 0.08em;
+  width: 68%;
+  height: 1.6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(26, 107, 60, 0) 0%,
+    rgba(26, 107, 60, 0.55) 38%,
+    rgba(26, 107, 60, 0.18) 70%,
+    rgba(26, 107, 60, 0) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(0.6px);
+  transform: translate3d(-30%, 0, 0);
+  will-change: transform, opacity;
+}
+
+.hero-rotate[data-phase="out"] .hero-rotate__beam {
+  animation: hero-beam-out 720ms cubic-bezier(0.42, 0, 0.32, 1) both;
+}
+
+.hero-rotate[data-phase="in"] .hero-rotate__beam {
+  animation: hero-beam-in 980ms 90ms cubic-bezier(0.35, 0, 0.25, 1) both;
+}
+
+@keyframes hero-beam-out {
+  0% {
+    opacity: 0;
+    transform: translate3d(-30%, 0, 0) scaleX(0.5);
+  }
+  42% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(78%, 0, 0) scaleX(1);
+  }
+}
+
+@keyframes hero-beam-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(78%, 0, 0) scaleX(1);
+  }
+  42% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-30%, 0, 0) scaleX(0.5);
+  }
+}
+
+/* ── The trail: a soft swath of exhaled light that follows the move across
+   the headline. Same green as CodeMate's accent, nothing more. */
+.hero-rotate__trail {
+  position: absolute;
+  left: -6%;
+  bottom: 0.1em;
+  width: 66%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(26, 107, 60, 0) 0%,
+    rgba(26, 107, 60, 0.42) 42%,
+    rgba(26, 107, 60, 0.1) 72%,
+    rgba(26, 107, 60, 0) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(1px);
+  transform: translate3d(-24%, 0, 0);
+  will-change: transform, opacity;
+}
+
+.hero-rotate[data-phase="out"] .hero-rotate__trail {
+  animation: hero-trail-out 720ms cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.hero-rotate[data-phase="in"] .hero-rotate__trail {
+  animation: hero-trail-in 980ms 90ms cubic-bezier(0.35, 0, 0.25, 1) both;
+}
+
+@keyframes hero-trail-out {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24%, 0, 0) scaleX(0.45);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(78%, 0, 0) scaleX(1);
+  }
+}
+
+@keyframes hero-trail-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(78%, 0, 0) scaleX(1);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-24%, 0, 0) scaleX(0.45);
+  }
+}
+
+/* ── Tiny fragments: the characters leave a handful of drifting particles
+   behind them. These are the same characters, rendered at low opacity so the
+   eye reads the trace of the movement without the type. */
+.hero-rotate[data-phase="out"] .hero-rotate__char::after {
+  content: attr(data-char);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  color: #16191d;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) translate3d(var(--pl-dx), var(--pl-dy), var(--pl-dz))
+    rotateX(var(--pl-rx)) rotateY(var(--pl-ry)) scale(var(--pl-s));
+  filter: blur(1.2px);
+  animation: hero-fragment 720ms cubic-bezier(0.36, 0.02, 0.66, 0.3) both;
+  animation-delay: calc(var(--hl-i) * 7ms);
+}
+
+@keyframes hero-fragment {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--pl-dx), var(--pl-dy), var(--pl-dz))
+      rotateX(var(--pl-rx)) rotateY(var(--pl-ry)) scale(var(--pl-s));
+    filter: blur(5px);
+  }
+}
+
+@media (max-width: 1024px) {
+  .landing-hero .hero-rotate {
+    font-size: clamp(2.6rem, 5.6vw, 4.8rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-hero .hero-rotate {
+    font-size: clamp(2.05rem, 9.4vw, 3.4rem);
+    min-height: calc(5 * 0.92em + 0.08em);
+  }
+
+  .hero-rotate__char,
+  .hero-rotate__word,
+  .hero-rotate__stack {
+    transform-style: flat;
+  }
+
+  .hero-rotate__stack {
+    perspective: none;
+  }
+}
+
+/* ── Reduced motion: a plain crossfade, no travel. ──
+   No letters detach, no depth, no glow. The phrases swap cleanly and the
+   supporting description and button stay perfectly readable. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-rotate__char {
+    animation: none !important;
+    filter: none !important;
+  }
+
+  .hero-rotate__char::after {
+    display: none;
+  }
+
+  .hero-rotate__beam,
+  .hero-rotate__trail {
+    display: none;
+  }
+
+  .hero-rotate__stack {
+    transition: opacity 200ms ease;
+  }
+
+  .hero-rotate[data-phase="out"] .hero-rotate__stack {
+    opacity: 0;
+    filter: blur(0);
+  }
+
+  .hero-rotate[data-phase="in"] .hero-rotate__stack,
+  .hero-rotate[data-phase="idle"] .hero-rotate__stack {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}

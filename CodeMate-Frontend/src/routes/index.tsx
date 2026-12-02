@@ -29,6 +29,7 @@ import { useScrollReveal } from "@/hooks/use-scroll-reveal";
 import { useRakingLight } from "@/hooks/use-raking-light";
 import { CodeMateLogo } from "@/components/brand/CodeMateLogo";
 import { PressedLattice } from "@/components/landing/PressedLattice";
+import { AnimatedHeadline } from "@/components/landing/AnimatedHeadline";
 import { GrowthCta, GrowthShowcase } from "@/components/landing/GrowthShowcase";
 
 export const Route = createFileRoute("/")({
@@ -49,6 +50,16 @@ export const Route = createFileRoute("/")({
   }),
   component: LandingPage,
 });
+
+/* ── Hero copy: the headline rotates through these, five seconds apart. ── */
+
+const HERO_HEADLINES = [
+  "Think in Algorithms.",
+  "Make Complex Problems Feel Simple.",
+  "Write Code That Thinks Better.",
+  "Turn Practice Into Progress.",
+  "Build Your Next Breakthrough.",
+] as const;
 
 /* ── Navigation ── */
 
@@ -261,7 +272,6 @@ return best`,
 };
 
 /* ── Helpers ── */
-
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const { ref, visible } = useScrollReveal<HTMLDivElement>(0.12);
   return (
@@ -1024,11 +1034,7 @@ function LandingPage() {
 
             <div className="landing-hero__text">
               <div className="landing-hero__headline">
-                <h1>
-                  Think in
-                  <br />
-                  <span>Algorithms.</span>
-                </h1>
+                <AnimatedHeadline phrases={HERO_HEADLINES} />
               </div>
               <div className="landing-hero__aside">
                 <p className="landing-hero__description">
