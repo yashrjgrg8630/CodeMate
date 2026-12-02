@@ -1,0 +1,13 @@
+{
+  "entrypoint": "dist/index.html",
+  "compatibilityDate": "2026-12-02",
+  "modules": [
+    {
+      "name": "index.js",
+      "type": "text",
+      "path": "dist/index.html"
+    }
+  ],
+  "assetsDirectory": "dist",
+  "spa": true
+}
