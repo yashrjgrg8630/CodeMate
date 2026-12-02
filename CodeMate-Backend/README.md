@@ -109,5 +109,7 @@ Additive fields (ignored by old code): `BenchmarkResult.notes`, `DSARoadmap.id`.
 8. Learning-resource links are clearly labelled YouTube searches. Problem links use direct canonical URLs only after the server verifies the destination page title; otherwise the UI labels a platform-scoped search link.
 
 ## Frontend integration
-`frontend-integration/` contains only the changed frontend files (same paths as in the app): real `services/*`, `authService`, a login page + route guard, and small route patches.
-See its `README.md`.
+`frontend-integration/` is a historical patch snapshot, not the active frontend source.
+Do not copy it into the application: its older route guard skips session verification
+during server rendering and may render workspace content before the browser check.
+Maintain frontend code in the sibling `../CodeMate-Frontend` project instead.
