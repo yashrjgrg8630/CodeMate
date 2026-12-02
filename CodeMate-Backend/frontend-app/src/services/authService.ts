@@ -28,4 +28,8 @@ export async function getMe(): Promise<AuthUser> {
 }
 
 /** Full-page navigation target that starts the Google OAuth flow. */
-export const googleLoginUrl = `${API_URL}/api/auth/google`;
+export function googleLoginUrl(returnTo?: string): string {
+  const url = new URL(`${API_URL}/api/auth/google`);
+  if (returnTo) url.searchParams.set("returnTo", returnTo);
+  return url.toString();
+}

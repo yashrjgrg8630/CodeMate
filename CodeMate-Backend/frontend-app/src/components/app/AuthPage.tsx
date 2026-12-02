@@ -9,9 +9,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { googleLoginUrl, login, signup } from "@/services/authService";
 
-export function AuthPage({ mode }: { mode: "login" | "register" }) {
+function safeReturnTo(value: string | undefined): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return "/dashboard";
+  }
+  if (value.startsWith("/login") || value.startsWith("/register")) return "/dashboard";
+  return value;
+}
+
+export function AuthPage({
+  mode,
+  redirectTo,
+}: {
+  mode: "login" | "register";
+  redirectTo?: string;
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const returnTo = safeReturnTo(redirectTo);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +41,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         ? await signup({ name, email, password })
         : await login({ email, password });
       queryClient.setQueryData(["auth", "me"], user);
-      await navigate({ to: "/dashboard" });
+      await navigate({ to: returnTo as never, replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -93,7 +108,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           </form>
           {!isRegister ? (
             <Button variant="outline" className="w-full" asChild>
-              <a href={googleLoginUrl}>Continue with Google</a>
+              <a href={googleLoginUrl(returnTo)}>Continue with Google</a>
             </Button>
           ) : null}
           <p className="text-center text-sm text-muted-foreground">
@@ -101,6 +116,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             <Link
               className="font-medium text-primary hover:underline"
               to={isRegister ? "/login" : "/register"}
+              search={{ redirect: returnTo }}
             >
               {isRegister ? "Sign in" : "Create an account"}
             </Link>

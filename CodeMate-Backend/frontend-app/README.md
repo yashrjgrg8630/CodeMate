@@ -1,4 +1,9 @@
-# CodeMate AI frontend
+# Legacy CodeMate AI frontend snapshot
+
+This standalone frontend is an older snapshot, not the production source of
+truth. The canonical frontend is the sibling `../../CodeMate-Frontend` project;
+make and verify product changes there. This snapshot is retained for reference
+and may not include current workspace features.
 
 React + TanStack Router frontend connected to the CodeMate Node.js API.
 
