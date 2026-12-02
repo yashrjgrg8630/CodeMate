@@ -164,14 +164,23 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
     const state = randomBytes(24).toString("base64url");
     const verifier = randomBytes(48).toString("base64url");
     const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const requestOrigin = c.req.header("origin");
+    const pagesOrigin =
+      requestOrigin && isCloudflarePagesPreviewOrigin(requestOrigin)
+        ? requestOrigin
+        : undefined;
     const requestedReturnTo = c.req.query("returnTo");
-    const returnTo = safeReturnTo(requestedReturnTo, env.FRONTEND_ORIGIN);
+    const returnTo =
+      safeReturnTo(requestedReturnTo, env.FRONTEND_ORIGIN) ??
+      (pagesOrigin ? new URL("/dashboard", pagesOrigin).toString() : undefined);
+    const returnToOrigin = returnTo ? new URL(returnTo).origin : undefined;
+    const callbackOrigin =
+      (returnToOrigin && isCloudflarePagesPreviewOrigin(returnToOrigin)
+        ? returnToOrigin
+        : undefined) ?? pagesOrigin;
     const redirectUri =
-      returnTo && isCloudflarePagesPreviewOrigin(new URL(returnTo).origin)
-        ? new URL(
-            "/api/auth/google/callback",
-            new URL(returnTo).origin,
-          ).toString()
+      callbackOrigin
+        ? new URL("/api/auth/google/callback", callbackOrigin).toString()
         : (env.GOOGLE_REDIRECT_URI ?? "");
 
     setCookie(
