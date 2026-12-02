@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && node scripts/prepare-antideploy-static.mjs",
+    "build": "vite build",
+    "build:antideploy": "vite build && node scripts/prepare-antideploy-static.mjs",
     "build:dev": "vite build --mode development",
     "preview": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",

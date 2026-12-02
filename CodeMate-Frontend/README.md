@@ -42,8 +42,13 @@ authenticated backend session and account data is persisted by the API. Resume u
 `.txt`, `.md`, and selectable-text `.pdf` files up to 10 MB. PDF text is extracted in the browser;
 scanned/image-only PDFs and DOCX files are not supported.
 
-Production builds use the deployed CodeMate API and prepare the TanStack SPA shell in `dist` for
-Antideploy's static hosting. The `codemate-ai.antideploy.app` frontend falls back to
+Cloudflare Pages production builds run `npm run build` from this directory with `dist` as the
+output directory. Nitro detects the Pages environment, builds its SSR worker, and keeps client
+assets and route handling in the same deployment. The build emits the module entry TanStack needs
+during prerender preview; it does not replace the worker with static files.
+
+For Antideploy's existing static hosting, use `npm run build:antideploy`; it prepares the SPA shell
+in `dist`. The `codemate-ai.antideploy.app` frontend falls back to
 `https://codemateproject.antideploy.app` when `VITE_API_URL` is not injected by the static host;
 an explicitly configured `VITE_API_URL` still takes precedence.
 

@@ -203,9 +203,10 @@ npm run prisma:deploy    # Apply migrations
 
 ```bash
 npm run lint             # ESLint
-npm run build            # Vite build + prepare for Antideploy
+npm run build            # Vite + Nitro build for Cloudflare Pages
+npm run build:antideploy # Vite build + prepare static output for Antideploy
 npm run build:dev        # Development build
-npm start                # Serve dist/ on 0.0.0.0:$PORT (3000 if PORT is unset)
+npm start                # Serve Antideploy dist/ on 0.0.0.0:$PORT (3000 if PORT is unset)
 ```
 
 `npm start` runs `scripts/serve.mjs`, a dependency-free static server for the built SPA.
