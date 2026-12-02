@@ -88,7 +88,7 @@ Additive fields (ignored by old code): `BenchmarkResult.notes`, `DSARoadmap.id`.
 
 ## Security notes
 * Access JWT (HS256, 15 min) and opaque refresh token (hashed in DB) in `HttpOnly` cookies; the refresh cookie is scoped to `/api/auth`. Refresh rotates every time; presenting an already-used token revokes the whole token family.
-* CORS locked to `FRONTEND_ORIGIN`; state-changing requests with a foreign `Origin` are rejected (defence in depth on top of SameSite). Use `COOKIE_SAMESITE=none` only for genuinely cross-site deployments (requires HTTPS).
+- CORS allows `FRONTEND_ORIGIN` and this app's HTTPS Cloudflare Pages host (`codemate-ai.pages.dev`) and deployment subdomains; other origins are rejected for state-changing requests. Auth cookies remain `SameSite=Lax` normally and use `SameSite=None; Secure` only for requests from the cross-site Pages previews.
 * bcrypt passwords (72-byte cap enforced), constant-time-ish login (dummy compare for unknown emails), rate limits on auth, secure headers, 256 KB body cap.
 * Google sign-in requires a *verified* Google email. Linking Google to an existing password account **deletes that account's password and revokes its sessions**
   (signup does not verify email, so a squatter could otherwise keep access).

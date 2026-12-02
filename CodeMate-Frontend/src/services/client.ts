@@ -7,6 +7,8 @@ const AUTH_NO_REFRESH = new Set([
 
 const PRODUCTION_FRONTEND_HOSTNAME = "codemate-ai.antideploy.app";
 const PRODUCTION_API_URL = "https://codemateproject.antideploy.app";
+const CLOUDFLARE_PAGES_HOSTNAME = "codemate-ai.pages.dev";
+const CLOUDFLARE_PAGES_PREVIEW_HOSTNAME = /^[a-z0-9-]+\.codemate-ai\.pages\.dev$/;
 
 export function getApiBaseUrl(): string {
   if (typeof window !== "undefined") {
@@ -20,6 +22,12 @@ export function getApiBaseUrl(): string {
     const configured = import.meta.env["VITE_API_URL"];
     if (configured) return configured.replace(/\/+$/, "");
     if (window.location.hostname === PRODUCTION_FRONTEND_HOSTNAME) {
+      return PRODUCTION_API_URL;
+    }
+    if (
+      window.location.hostname === CLOUDFLARE_PAGES_HOSTNAME ||
+      CLOUDFLARE_PAGES_PREVIEW_HOSTNAME.test(window.location.hostname)
+    ) {
       return PRODUCTION_API_URL;
     }
     return window.location.origin;

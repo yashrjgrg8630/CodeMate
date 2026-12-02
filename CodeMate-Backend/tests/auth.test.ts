@@ -42,6 +42,27 @@ describe("POST /api/auth/signup", () => {
     expect(row.passwordHash).toMatch(/^\$2[aby]\$/);
   });
 
+  it("uses secure cross-site cookies for Cloudflare Pages preview sign-in", async () => {
+    const preview = new Session(
+      ctx.app,
+      "https://355a6170.codemate-ai.pages.dev",
+    );
+    const r = await preview.post("/api/auth/signup", {
+      email: "preview@example.com",
+      password: PASSWORD,
+      name: "Preview User",
+    });
+
+    expect(r.status).toBe(201);
+    const cookies = r.res.headers.getSetCookie().join("\n");
+    expect(cookies).toMatch(/SameSite=None/i);
+    expect(cookies).toMatch(/; Secure/i);
+    expect(cookies).toMatch(/; HttpOnly/i);
+    expect(r.res.headers.get("access-control-allow-origin")).toBe(
+      "https://355a6170.codemate-ai.pages.dev",
+    );
+  });
+
   it("rejects a duplicate email with 409", async () => {
     await signup(ctx);
     const r = await new Session(ctx.app).post<ErrorBody>("/api/auth/signup", {
@@ -119,7 +140,9 @@ describe("POST /api/auth/set-password", () => {
       password: PASSWORD,
     });
     expect(setPasswordRes.status).toBe(200);
-    const updatedMe = await s.get<{ user: { hasPassword: boolean } }>("/api/auth/me");
+    const updatedMe = await s.get<{ user: { hasPassword: boolean } }>(
+      "/api/auth/me",
+    );
     expect(updatedMe.body.user.hasPassword).toBe(true);
 
     // Now login with email/password should work
@@ -303,13 +326,34 @@ describe("CSRF origin guard", () => {
     expect(r.body.error.code).toBe("BAD_ORIGIN");
   });
 
-  it("answers CORS preflight only for the frontend origin", async () => {
+  it("allows the production frontend and its Cloudflare Pages previews", async () => {
+    const previewOrigin = "https://355a6170.codemate-ai.pages.dev";
     const res = await ctx.app.request("http://localhost/api/analysis", {
       method: "OPTIONS",
-      headers: { origin: ORIGIN, "access-control-request-method": "POST" },
+      headers: {
+        origin: previewOrigin,
+        "access-control-request-method": "POST",
+      },
     });
-    expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+    expect(res.headers.get("access-control-allow-origin")).toBe(previewOrigin);
     expect(res.headers.get("access-control-allow-credentials")).toBe("true");
+
+    const preview = new Session(ctx.app, previewOrigin);
+    const login = await preview.post<ErrorBody>("/api/auth/login", {
+      email: "missing@example.com",
+      password: PASSWORD,
+    });
+    expect(login.status).toBe(401);
+    expect(login.res.headers.get("access-control-allow-origin")).toBe(
+      previewOrigin,
+    );
+
+    const unrelated = new Session(ctx.app, "https://attacker.pages.dev");
+    const blocked = await unrelated.post<ErrorBody>("/api/auth/login", {
+      email: "missing@example.com",
+      password: PASSWORD,
+    });
+    expect(blocked.status).toBe(403);
   });
 
   it("includes CORS headers on API errors so the frontend can read them", async () => {
@@ -417,6 +461,26 @@ describe("Google OAuth", () => {
       `${ORIGIN}/interview?source=auth`,
     );
     expect((await s.get("/api/auth/me")).status).toBe(200);
+  });
+
+  it("returns Google sign-in to the allowed Pages preview and sets cross-site cookies", async () => {
+    const previewOrigin = "https://355a6170.codemate-ai.pages.dev";
+    const c = createCtx(
+      googleEnv,
+      fakeGoogle({
+        sub: "g-preview",
+        email: "preview@example.com",
+        email_verified: true,
+        name: "Preview User",
+      }),
+    );
+    const { s, state } = await start(c, `${previewOrigin}/dashboard`);
+    const cb = await s.get(`/api/auth/google/callback?code=abc&state=${state}`);
+
+    expect(cb.res.headers.get("location")).toBe(`${previewOrigin}/dashboard`);
+    const cookies = cb.res.headers.getSetCookie().join("\n");
+    expect(cookies).toMatch(/cm_access=.*SameSite=None/i);
+    expect(cookies).toMatch(/cm_access=[^\n]*; Secure/i);
   });
 
   it("ignores an external OAuth return URL", async () => {

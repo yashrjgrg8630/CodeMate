@@ -118,7 +118,7 @@ export function AuthPage({
     // Google returns to the workspace with its own full page load; the flag tells
     // the workspace to play the same handoff once the session is confirmed.
     markAuthTransitionPending();
-    window.location.assign(getGoogleOAuthUrl(returnTo));
+    window.location.assign(getGoogleOAuthUrl(new URL(returnTo, window.location.origin).toString()));
   }
 
   return (

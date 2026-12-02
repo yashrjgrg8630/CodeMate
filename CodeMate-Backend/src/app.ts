@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { ZodError } from "zod";
 import type { Env } from "./config/env.js";
 import { AppError } from "./lib/errors.js";
+import { isAllowedFrontendOrigin } from "./lib/frontend-origin.js";
 import type { AppBindings } from "./lib/http.js";
 import { logger } from "./lib/logger.js";
 import type { Db } from "./lib/prisma.js";
@@ -30,7 +31,7 @@ export function createApp(deps: AppDeps): Hono<AppBindings> {
   const auth = new AuthService(env, db);
 
   const isAllowedOrigin = (origin: string): boolean => {
-    if (origin === env.FRONTEND_ORIGIN) return true;
+    if (isAllowedFrontendOrigin(origin, env.FRONTEND_ORIGIN)) return true;
     if (env.NODE_ENV === "development") {
       return /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|172\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(origin);
     }

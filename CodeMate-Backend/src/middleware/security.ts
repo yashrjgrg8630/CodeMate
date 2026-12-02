@@ -17,7 +17,7 @@ export const noStore: MiddlewareHandler = async (c, next) => {
 
 /**
  * CSRF defence in depth (on top of SameSite cookies): browsers always send Origin on cross-origin
- * state-changing requests, so reject any whose Origin is not the configured frontend.
+ * state-changing requests, so reject any whose Origin is not an allowed frontend.
  */
 export function originGuard(allowedOrigin: string | ((origin: string) => boolean)): MiddlewareHandler {
   return async (c, next) => {

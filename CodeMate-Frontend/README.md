@@ -46,6 +46,10 @@ Cloudflare Pages production builds run `npm run build` from this directory with 
 output directory. Nitro detects the Pages environment, builds its SSR worker, and keeps client
 assets and route handling in the same deployment. The build emits the module entry TanStack needs
 during prerender preview; it does not replace the worker with static files.
+Set the public build variable `VITE_API_URL` to `https://codemateproject.antideploy.app` for both
+Production and Preview in the existing Cloudflare Pages project. The tracked `.env.production`
+already contains this value, and the frontend also uses it as the fallback for this project's
+`*.codemate-ai.pages.dev` preview URLs.
 
 For Antideploy's existing static hosting, use `npm run build:antideploy`; it prepares the SPA shell
 in `dist`. The `codemate-ai.antideploy.app` frontend falls back to

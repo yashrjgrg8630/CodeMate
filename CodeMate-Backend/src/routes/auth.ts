@@ -4,6 +4,10 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import { googleOAuthEnabled, type Env } from "../config/env.js";
 import { AppError, unauthorized } from "../lib/errors.js";
+import {
+  isAllowedFrontendOrigin,
+  isCloudflarePagesPreviewOrigin,
+} from "../lib/frontend-origin.js";
 import { parseBody, type AppBindings } from "../lib/http.js";
 import { logger } from "../lib/logger.js";
 import {
@@ -48,14 +52,24 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
         : "Lax";
   const secure =
     env.NODE_ENV === "production" || env.COOKIE_SAMESITE === "none";
-  const base = {
-    httpOnly: true,
-    secure,
-    sameSite,
-    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
-  } as const;
+  const cookieBase = (useCrossSiteCookies = false) => {
+    const effectiveSameSite = useCrossSiteCookies ? "None" : sameSite;
+    return {
+      httpOnly: true,
+      secure: secure || effectiveSameSite === "None",
+      sameSite: effectiveSameSite,
+      ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+    } as const;
+  };
 
-  function setSession(c: Context, tokens: SessionTokens): void {
+  function setSession(
+    c: Context,
+    tokens: SessionTokens,
+    useCrossSiteCookies = isCloudflarePagesPreviewOrigin(
+      c.req.header("origin") ?? "",
+    ),
+  ): void {
+    const base = cookieBase(useCrossSiteCookies);
     setCookie(c, ACCESS_COOKIE, tokens.accessToken, {
       ...base,
       path: "/",
@@ -68,6 +82,9 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
     });
   }
   function clearSession(c: Context): void {
+    const base = cookieBase(
+      isCloudflarePagesPreviewOrigin(c.req.header("origin") ?? ""),
+    );
     deleteCookie(c, ACCESS_COOKIE, { ...base, path: "/" });
     deleteCookie(c, REFRESH_COOKIE, { ...base, path: REFRESH_PATH });
   }
@@ -123,7 +140,10 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
 
   app.post("/set-password", authLimit, requireAuth(auth), async (c) => {
     const body = await parseBody(c, setPasswordBody);
-    const user = await auth.setPassword({ userId: c.get("userId"), password: body.password });
+    const user = await auth.setPassword({
+      userId: c.get("userId"),
+      password: body.password,
+    });
     return c.json({ user: toPublicUser(user) });
   });
 
@@ -156,7 +176,7 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
         ...(returnTo ? { returnTo } : {}),
       }),
       {
-        ...base,
+        ...cookieBase(),
         sameSite: "Lax", // must survive the top-level redirect back from Google
         path: `${REFRESH_PATH}/google`,
         maxAge: 600,
@@ -187,7 +207,7 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
     const fail = (reason: string): Response => {
       logger.warn("oauth.google_failed", { reason });
       deleteCookie(c, OAUTH_COOKIE, {
-        ...base,
+        ...cookieBase(),
         path: `${REFRESH_PATH}/google`,
       });
       return c.redirect(failureRedirect, 302);
@@ -247,17 +267,18 @@ export function createAuthRoutes(deps: AuthRouteDeps): Hono<AppBindings> {
         picture: info.picture,
       });
       deleteCookie(c, OAUTH_COOKIE, {
-        ...base,
+        ...cookieBase(),
         path: `${REFRESH_PATH}/google`,
       });
-      setSession(c, await auth.startSession(user.id));
       const returnTo = safeReturnTo(saved.returnTo, env.FRONTEND_ORIGIN);
-      return c.redirect(
+      setSession(
+        c,
+        await auth.startSession(user.id),
         returnTo
-          ? new URL(returnTo, env.FRONTEND_ORIGIN).toString()
-          : successRedirect,
-        302,
+          ? isCloudflarePagesPreviewOrigin(new URL(returnTo).origin)
+          : false,
       );
+      return c.redirect(returnTo ?? successRedirect, 302);
     } catch (err) {
       return fail(err instanceof Error ? err.name : "unknown");
     }
@@ -272,17 +293,22 @@ function safeReturnTo(
 ): string | undefined {
   if (
     !value ||
-    !value.startsWith("/") ||
     value.startsWith("//") ||
-    value.includes("\\")
+    value.includes("\\") ||
+    (!value.startsWith("/") && !/^https?:\/\//i.test(value))
   ) {
     return undefined;
   }
   try {
     const target = new URL(value, origin);
-    if (target.origin !== origin || target.pathname.startsWith("/api/auth"))
+    if (
+      !isAllowedFrontendOrigin(target.origin, origin) ||
+      target.username ||
+      target.password ||
+      target.pathname.startsWith("/api/auth")
+    )
       return undefined;
-    return `${target.pathname}${target.search}${target.hash}`;
+    return target.toString();
   } catch {
     return undefined;
   }
