@@ -2,6 +2,7 @@ import { GoogleGenAI, Modality } from "@google/genai";
 import type { LiveConnectConfig } from "@google/genai";
 import type { Env } from "../config/env.js";
 import { AppError, notFound } from "../lib/errors.js";
+import { executeD1Batch, insertRowsWhen } from "../lib/d1.js";
 import { logger } from "../lib/logger.js";
 import type { Db } from "../lib/prisma.js";
 import { liveInterviewReportSchema, type LiveInterviewReport } from "../schemas/domain.js";
@@ -138,7 +139,7 @@ function pairTranscript(transcript: LiveInterviewCompleteInput["transcript"]): A
 }
 
 export async function completeLiveInterview(
-  deps: { db: Db; ai: AIService },
+  deps: { db: Db; d1: D1Database; ai: AIService },
   userId: string,
   input: LiveInterviewCompleteInput,
 ): Promise<LiveInterviewReport> {
@@ -231,45 +232,95 @@ export async function completeLiveInterview(
         followUp: "",
       },
       answer: {
+        id: newId("ans"),
         questionId,
         answer: pair.answer,
         code: "",
         score: evaluation.score,
         feedback: evaluation.feedback,
+        createdAt: new Date().toISOString(),
       },
     };
   });
 
-  return deps.db.$transaction(async (tx) => {
-    const current = await tx.interviewSession.findFirst({
-      where: { id: session.id, userId },
-      select: { report: true },
-    });
-    if (!current) throw notFound("Interview session not found.");
-    if (current.report) return liveInterviewReportSchema.parse(current.report);
+  const completedAt = new Date().toISOString();
+  const canComplete = 'EXISTS (SELECT 1 FROM "InterviewSession" WHERE "id" = ? AND "userId" = ? AND "report" IS NULL AND "completedAt" IS NULL)';
+  const completionGuard = [session.id, userId];
+  const activity = {
+    id: newId("act"),
+    userId,
+    kind: "INTERVIEW_REPORT",
+    topic: session.domain ?? session.role,
+    score: overall,
+    meta: JSON.stringify({
+      label: "Completed live mock interview",
+      detail: `${session.domain ?? session.role} · ${overall}/100`,
+      sessionId: session.id,
+      durationSeconds: input.durationSeconds,
+    }),
+    createdAt: completedAt,
+  };
+  const results = await executeD1Batch(deps.d1, [
+    ...insertRowsWhen(deps.d1, {
+      table: "InterviewQuestion",
+      columns: ["id", "sessionId", "position", "topic", "difficulty", "prompt", "followUp"],
+      rows: records.map(({ question }) => [
+        question.id,
+        question.sessionId,
+        question.position,
+        question.topic,
+        question.difficulty,
+        question.prompt,
+        question.followUp,
+      ]),
+      conditionSql: canComplete,
+      conditionValues: completionGuard,
+    }),
+    ...insertRowsWhen(deps.d1, {
+      table: "InterviewAnswer",
+      columns: ["id", "questionId", "answer", "code", "score", "feedback", "createdAt"],
+      rows: records.map(({ answer }) => [
+        answer.id,
+        answer.questionId,
+        answer.answer,
+        answer.code,
+        answer.score,
+        answer.feedback,
+        answer.createdAt,
+      ]),
+      conditionSql: canComplete,
+      conditionValues: completionGuard,
+    }),
+    ...insertRowsWhen(deps.d1, {
+      table: "ActivityEvent",
+      columns: ["id", "userId", "kind", "topic", "score", "meta", "createdAt"],
+      rows: [[
+        activity.id,
+        activity.userId,
+        activity.kind,
+        activity.topic,
+        activity.score,
+        activity.meta,
+        activity.createdAt,
+      ]],
+      conditionSql: canComplete,
+      conditionValues: completionGuard,
+    }),
+    deps.d1
+      .prepare(
+        'UPDATE "InterviewSession" SET "durationSeconds" = ?, "transcript" = ?, "completedAt" = ?, "overall" = ?, "report" = ? WHERE "id" = ? AND "userId" = ? AND "report" IS NULL AND "completedAt" IS NULL',
+      )
+      .bind(input.durationSeconds, JSON.stringify(input.transcript), completedAt, overall, JSON.stringify(report), session.id, userId),
+  ]);
+  if ((results.at(-1)?.meta.changes ?? 0) > 0) return report;
 
-    await tx.interviewQuestion.createMany({ data: records.map(({ question }) => question) });
-    await tx.interviewAnswer.createMany({ data: records.map(({ answer }) => answer) });
-    await tx.interviewSession.update({
-      where: { id: session.id },
-      data: { completedAt: new Date(), overall, report: toJson(report) },
-    });
-    await tx.activityEvent.create({
-      data: {
-        userId,
-        kind: "INTERVIEW_REPORT",
-        topic: session.domain ?? session.role,
-        score: overall,
-        meta: {
-          label: "Completed live mock interview",
-          detail: `${session.domain ?? session.role} · ${overall}/100`,
-          sessionId: session.id,
-          durationSeconds: input.durationSeconds,
-        },
-      },
-    });
-    return report;
+  const current = await deps.db.interviewSession.findFirst({
+    where: { id: session.id, userId },
+    select: { report: true },
   });
+  if (!current) throw notFound("Interview session not found.");
+  if (current.report) return liveInterviewReportSchema.parse(current.report);
+  throw new AppError(409, "INTERVIEW_ALREADY_COMPLETED", "This interview session has already been completed.");
 }
 
 export async function abandonLiveInterview(

@@ -1,8 +1,31 @@
-import type { ActivityKind } from "@prisma/client";
+import { z } from "zod";
 import type { Db } from "../lib/prisma.js";
 import { toJson } from "../lib/util.js";
 import type { CodeHistoryItem } from "../schemas/domain.js";
-import { codeHistoryItemSchema, languageSchema } from "../schemas/domain.js";
+import {
+  codeHistoryItemSchema,
+  historyStatusSchema,
+  languageSchema,
+} from "../schemas/domain.js";
+
+export const activityKinds = [
+  "ANALYSIS",
+  "OPTIMIZATION",
+  "CONVERSION",
+  "BENCHMARK",
+  "CAREER",
+  "INTERVIEW_ANSWER",
+  "INTERVIEW_REPORT",
+  "ROADMAP_PROGRESS",
+  "VERIFICATION",
+  "CODE_REVIEW",
+] as const;
+export const activityKindSchema = z.enum(activityKinds);
+export type ActivityKind = z.infer<typeof activityKindSchema>;
+
+export function parseActivityKind(value: string): ActivityKind {
+  return activityKindSchema.parse(value);
+}
 
 export interface ActivityInput {
   kind: ActivityKind;
@@ -36,7 +59,7 @@ interface HistoryPayload {
 
 export function toHistoryDto(row: {
   id: string;
-  type: CodeHistoryItem["status"];
+  type: string;
   title: string;
   language: string;
   payload: unknown;
@@ -50,7 +73,7 @@ export function toHistoryDto(row: {
     originalComplexity: payload.originalComplexity ?? "—",
     optimizedComplexity: payload.optimizedComplexity ?? "—",
     date: row.createdAt.toISOString().slice(0, 10),
-    status: row.type,
+    status: historyStatusSchema.parse(row.type),
     optimizationPercent: payload.optimizationPercent ?? 0,
     evolution: payload.evolution ?? [],
   });

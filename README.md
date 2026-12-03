@@ -6,7 +6,7 @@ CodeMate AI is a full-stack, AI-powered coding companion that helps developers a
 
 ```
 CodeMate-Project/
-├── CodeMate-Frontend/     # React + TanStack Router client (Vite)
+├── CodeMate-Frontend/     # React + TanStack Start SSR app (Vite)
 │   ├── src/
 │   │   ├── components/    # UI components and AppShell
 │   │   ├── hooks/         # React Query hooks (useSession, etc.)
@@ -15,7 +15,7 @@ CodeMate-Project/
 │   │   └── types/         # TypeScript domain types
 │   ├── public/brand/      # Brand assets (codemate-symbol-v2.svg/ico)
 │   └── package.json
-├── CodeMate-Backend/      # Hono API server
+├── CodeMate-Backend/      # Hono API on Cloudflare Workers + D1
 │   ├── src/
 │   │   ├── config/        # Environment validation
 │   │   ├── lib/           # Prisma, errors, HTTP utilities
@@ -37,8 +37,8 @@ CodeMate-Project/
 - CodeMirror for code editing
 
 **Backend:**
-- Hono (TypeScript) on Node.js
-- Prisma ORM with PostgreSQL
+- Hono (TypeScript) on Cloudflare Workers
+- Prisma ORM with Cloudflare D1 (SQLite)
 - JWT access tokens + opaque refresh tokens with rotation
 - Google Gemini AI integration
 - bcrypt for password hashing
@@ -113,9 +113,8 @@ access session.
 ## Prerequisites
 
 - Node.js 20+
-- PostgreSQL 16+ (or Docker)
-- Google Gemini API key
-- npm or bun
+- npm
+- Google Gemini API key for AI features
 
 ## Local Setup
 
@@ -125,19 +124,20 @@ access session.
    ```bash
    cd CodeMate-Backend
    ```
-2. Copy and configure environment variables:
+2. Set `DATABASE_URL=file:./dev.db` in the ignored backend `.env` for Prisma CLI tooling, then
+   create local Worker variables:
    ```bash
-   cp .env.example .env
-   # Edit .env to set DATABASE_URL, GEMINI_API_KEY, JWT_ACCESS_SECRET, etc.
+   Copy-Item .dev.vars.example .dev.vars
+   # Set a local JWT_ACCESS_SECRET and GEMINI_API_KEY in .dev.vars.
    ```
 3. Install dependencies:
    ```bash
    npm install
    ```
-4. Generate Prisma client and run migrations:
+4. Apply the schema to local Wrangler D1:
    ```bash
    npm run prisma:generate
-   npm run prisma:deploy
+   npm run d1:migrate:local
    ```
 5. Start the development server:
    ```bash
@@ -161,13 +161,13 @@ access session.
 
 ## Environment Variables
 
-### Backend (.env)
+### Backend
 
 | Variable | Description | Required |
 |----------|-------------|----------|
 | NODE_ENV | Environment (development/production/test) | No (default: development) |
 | PORT | Server port | No (default: 8787) |
-| DATABASE_URL | PostgreSQL connection string | Yes |
+| DATABASE_URL | Local SQLite URL for Prisma CLI tooling; Worker requests use the D1 binding | Local tooling |
 | FRONTEND_ORIGIN | Frontend URL for CORS/CSRF | Yes |
 | JWT_ACCESS_SECRET | JWT signing secret (min 32 chars) | Yes |
 | ACCESS_TOKEN_TTL_SECONDS | Access token TTL | No (default: 900) |
@@ -175,17 +175,20 @@ access session.
 | BCRYPT_ROUNDS | bcrypt cost factor | No (default: 12) |
 | COOKIE_SAMESITE | Cookie SameSite policy | No (default: lax) |
 | GEMINI_API_KEY | Google Gemini API key | Yes |
+| GOOGLE_CLIENT_ID | Google OAuth client ID | Optional |
+| GOOGLE_CLIENT_SECRET | Google OAuth client secret | Optional |
+| GOOGLE_REDIRECT_URI | OAuth callback URL | Optional |
 | GEMINI_MODEL | Gemini model name | No (default: gemini-flash-lite-latest) |
 | GEMINI_LIVE_MODEL | Gemini Live model for voice interviews | No |
 | AI_TIMEOUT_MS | AI request timeout | No (default: 90000) |
 | GENERAL_RATE_LIMIT_PER_MIN | General rate limit | No (default: 300) |
 | AUTH_RATE_LIMIT_PER_MIN | Auth rate limit | No (default: 10) |
 
-### Frontend (.env.production)
+### Cloudflare Pages
 
 | Variable | Description |
 |----------|-------------|
-| VITE_API_URL | Backend API URL for production |
+| VITE_API_URL | Set to `https://codemate-backend.rajx1110.workers.dev` for both Production and Preview |
 
 ## Build and Test Commands
 
@@ -193,10 +196,9 @@ access session.
 
 ```bash
 npm run typecheck        # TypeScript check
-npm run build            # Prisma generate + TypeScript compile
-npm run test             # Vitest (requires PostgreSQL)
-npm run prisma:migrate   # Create new migration
-npm run prisma:deploy    # Apply migrations
+npm run build            # Prisma generate, TypeScript compile and Wrangler dry-run
+npm run test             # Vitest against isolated Miniflare D1
+npm run d1:migrate:local  # Apply the checked-in schema to local D1 only
 ```
 
 ### Frontend
@@ -204,50 +206,53 @@ npm run prisma:deploy    # Apply migrations
 ```bash
 npm run lint             # ESLint
 npm run build            # Vite + Nitro build for Cloudflare Pages
-npm run build:antideploy # Vite build + prepare static output for Antideploy
+npm run build:antideploy # Legacy static SPA build; not the production Pages build
 npm run build:dev        # Development build
-npm start                # Serve Antideploy dist/ on 0.0.0.0:$PORT (3000 if PORT is unset)
+npm start                # Local static SPA preview only
 ```
 
-`npm start` runs `scripts/serve.mjs`, a dependency-free static server for the built SPA.
-It binds `0.0.0.0` (override with `HOST`) and the port in `PORT`, serves hashed assets
-with long-lived caching, and falls back to `index.html` so `/login` and `/dashboard`
-survive a hard refresh. Container hosts such as Antideploy probe `0.0.0.0:3000`, so a
-loopback-only or hard-coded port is what produces "instance refused connection".
+`npm start` runs the dependency-free static server used for local/legacy SPA previews.
+Production uses TanStack Start SSR on Cloudflare Pages; do not deploy the static SPA build there.
 
 ## Database Setup
 
-1. Start PostgreSQL (or use Docker):
-   ```bash
-   npm run db:up
-   ```
-2. Apply migrations:
-   ```bash
-   npm run prisma:deploy
-   ```
+Production data is in the existing Cloudflare D1 database `codemate-db` (binding `DB`,
+database ID `84030e93-5c7e-456a-991c-8f1363448af4`). The original PostgreSQL service and backup are
+retained for rollback; do not import the backup again or remove the old service without explicit
+approval. Local schema setup uses `npm run d1:migrate:local` and does not change remote D1.
 
 ## Google OAuth Setup
 
 1. Create a Google Cloud OAuth 2.0 client
-2. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REDIRECT_URI in backend .env
-3. Add the redirect URI to Google Cloud Console authorized redirect URIs
+2. Set `GOOGLE_CLIENT_ID` in Worker vars and `GOOGLE_CLIENT_SECRET` as a Worker secret
+3. Configure `GOOGLE_REDIRECT_URI` and register the exact Pages callback URL in Google Cloud Console
 
-## Deployment
+## Production deployment
 
-The application is deployed to Antideploy:
-- Frontend: https://codemate-ai.antideploy.app
-- Backend: https://codemateproject.antideploy.app
+- Frontend: existing Cloudflare Pages project `codemate-ai`, `https://codemate-ai.pages.dev`
+- Backend: existing Worker `codemate-backend`,
+  `https://codemate-backend.rajx1110.workers.dev`
+- Pages root directory: `CodeMate-Frontend`
+- Pages build command: `npm run build`
+- Pages output directory: `dist`
+- Pages `VITE_API_URL` (Production and Preview): `https://codemate-backend.rajx1110.workers.dev`
+- Worker D1 binding: `DB` → `codemate-db`
+
+Google OAuth production redirect URI:
+`https://codemate-ai.pages.dev/api/auth/google/callback`
+
+The Antideploy frontend and backend remain legacy services and have not been removed.
 
 ## Troubleshooting
 
-- "Cannot reach Postgres for tests": Start PostgreSQL with npm run db:up or use Docker
-- "Invalid environment configuration": Check .env file has all required variables
+- "Invalid environment configuration": Check ignored local `.dev.vars` and Prisma `.env` values
+- "D1 table not found": Apply `npm run d1:migrate:local` for local development; never run it remotely
 - CORS errors: Ensure FRONTEND_ORIGIN matches the frontend URL exactly
-- Google OAuth disabled: Set all three Google OAuth environment variables
+- Google OAuth disabled: Configure the required Worker OAuth values and matching Google redirect URI
 
 ## Known Limitations
 
-- Backend integration tests require a PostgreSQL instance
+- Backend tests use Miniflare D1 and do not require PostgreSQL
 - Google OAuth is optional; leave blank to disable
 - Gemini API key is required for all AI features
 - Live voice interviews require a Gemini Live-capable API key

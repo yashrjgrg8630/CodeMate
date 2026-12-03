@@ -5,8 +5,8 @@ const AUTH_NO_REFRESH = new Set([
   "/api/auth/refresh",
 ]);
 
-const PRODUCTION_FRONTEND_HOSTNAME = "codemate-ai.antideploy.app";
-const PRODUCTION_API_URL = "https://codemateproject.antideploy.app";
+const LEGACY_FRONTEND_HOSTNAME = "codemate-ai.antideploy.app";
+const PRODUCTION_API_URL = "https://codemate-backend.rajx1110.workers.dev";
 const CLOUDFLARE_PAGES_HOSTNAME = "codemate-ai.pages.dev";
 const CLOUDFLARE_PAGES_PREVIEW_HOSTNAME = /^[a-z0-9-]+\.codemate-ai\.pages\.dev$/;
 
@@ -27,7 +27,7 @@ export function getApiBaseUrl(): string {
     }
     const configured = import.meta.env["VITE_API_URL"];
     if (configured) return configured.replace(/\/+$/, "");
-    if (window.location.hostname === PRODUCTION_FRONTEND_HOSTNAME) {
+    if (window.location.hostname === LEGACY_FRONTEND_HOSTNAME) {
       return PRODUCTION_API_URL;
     }
     return window.location.origin;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError, notFound } from "../lib/errors.js";
+import { executeD1Batch, insertRows } from "../lib/d1.js";
 import type { Db } from "../lib/prisma.js";
 import { clampInt, fence, newId, sha256, titleFromCode } from "../lib/util.js";
 import type { Language, OptimizationResult, VerificationResult } from "../schemas/domain.js";
@@ -21,7 +22,7 @@ Rules:
 - The explanation justifies the recommendation in 2-4 sentences.`;
 
 export async function optimizeCode(
-  deps: { db: Db; ai: AIService },
+  deps: { db: Db; d1: D1Database; ai: AIService },
   userId: string,
   input: { code: string; language: Language },
 ): Promise<OptimizationResult> {
@@ -60,32 +61,52 @@ export async function optimizeCode(
     explanation: ai.explanation,
   };
 
-  await deps.db.optimization.create({
-    data: {
-      id: optimizationId,
-      userId,
-      language: input.language,
-      code: input.code,
-      original: { approach: ai.original.approach, complexity: ai.original.complexity },
-      recommendedId: recommended.id,
-      explanation: ai.explanation,
-      candidates: {
-        create: candidates.map((c, position) => ({
-          id: c.id,
-          position,
-          name: c.name,
-          approach: c.approach,
-          timeComplexity: c.complexity.time,
-          spaceComplexity: c.complexity.space,
-          readability: c.readability,
-          confidence: c.confidence,
-          improvement: c.improvement,
-          rationale: c.rationale,
-          code: c.code,
-        })),
-      },
-    },
-  });
+  await executeD1Batch(deps.d1, [
+    ...insertRows(deps.d1, {
+      table: "Optimization",
+      columns: ["id", "userId", "language", "code", "original", "recommendedId", "explanation"],
+      rows: [[
+        optimizationId,
+        userId,
+        input.language,
+        input.code,
+        JSON.stringify({ approach: ai.original.approach, complexity: ai.original.complexity }),
+        recommended.id,
+        ai.explanation,
+      ]],
+    }),
+    ...insertRows(deps.d1, {
+      table: "OptimizationCandidate",
+      columns: [
+        "id",
+        "optimizationId",
+        "position",
+        "name",
+        "approach",
+        "timeComplexity",
+        "spaceComplexity",
+        "readability",
+        "confidence",
+        "improvement",
+        "rationale",
+        "code",
+      ],
+      rows: candidates.map((candidate, position) => [
+        candidate.id,
+        optimizationId,
+        position,
+        candidate.name,
+        candidate.approach,
+        candidate.complexity.time,
+        candidate.complexity.space,
+        candidate.readability,
+        candidate.confidence,
+        candidate.improvement,
+        candidate.rationale,
+        candidate.code,
+      ]),
+    }),
+  ]);
 
   const title = titleFromCode(input.code, "Optimization");
   await addHistory(deps.db, userId, {

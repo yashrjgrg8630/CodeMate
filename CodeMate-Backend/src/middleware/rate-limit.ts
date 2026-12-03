@@ -1,4 +1,3 @@
-import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context, MiddlewareHandler } from "hono";
 import { AppError } from "../lib/errors.js";
 
@@ -23,15 +22,13 @@ export class MemoryRateLimiter {
 }
 
 export function clientIp(c: Context, trustProxy: boolean): string {
+  const cloudflareIp = c.req.header("cf-connecting-ip")?.trim();
+  if (cloudflareIp) return cloudflareIp;
   if (trustProxy) {
     const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
     if (forwarded) return forwarded;
   }
-  try {
-    return getConnInfo(c).remote.address ?? "unknown";
-  } catch {
-    return "unknown";
-  }
+  return "unknown";
 }
 
 export function rateLimit(opts: {

@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "codemate-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "NODE_ENV": "production",
+    "FRONTEND_ORIGIN": "https://codemate-ai.pages.dev",
+    "TRUST_PROXY": "true",
+    "GOOGLE_CLIENT_ID": "968862433839-a203ihfiptgf2hiicdn11t233bj8q941.apps.googleusercontent.com",
+    "GOOGLE_REDIRECT_URI": "https://codemate-ai.pages.dev/api/auth/google/callback"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "codemate-db",
+      "database_id": "84030e93-5c7e-456a-991c-8f1363448af4",
+      "migrations_dir": "prisma/d1-migrations"
+    }
+  ]
+}

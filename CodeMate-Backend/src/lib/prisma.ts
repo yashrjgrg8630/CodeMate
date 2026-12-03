@@ -1,8 +1,8 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaD1 } from "@prisma/adapter-d1";
 
 export type Db = PrismaClient;
 
-export function createPrisma(connectionString: string): Db {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+export function createPrisma(database: D1Database): Db {
+  return new PrismaClient({ adapter: new PrismaD1(database) });
 }

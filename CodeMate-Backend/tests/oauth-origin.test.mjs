@@ -7,13 +7,12 @@ import { MemoryRateLimiter } from "../src/middleware/rate-limit.ts";
 import { AuthService } from "../src/services/auth.ts";
 
 const clientId = "test-client.apps.googleusercontent.com";
-const backendCallback = "https://codemateproject.antideploy.app/api/auth/google/callback";
+const backendCallback = "https://codemate-ai.pages.dev/api/auth/google/callback";
 
 function createTestApp() {
   const env = loadEnv({
     NODE_ENV: "test",
-    DATABASE_URL: "postgresql://test:test@localhost:5432/codemate_test",
-    FRONTEND_ORIGIN: "https://codemateproject.antideploy.app",
+    FRONTEND_ORIGIN: "https://codemate-ai.pages.dev",
     JWT_ACCESS_SECRET: "oauth-origin-test-secret-that-is-long-enough",
     GEMINI_API_KEY: "test-key",
     GOOGLE_CLIENT_ID: clientId,
@@ -21,7 +20,7 @@ function createTestApp() {
     GOOGLE_REDIRECT_URI: backendCallback,
   });
   let exchangedBody;
-  const auth = new AuthService(env, {});
+  const auth = new AuthService(env, {}, {});
   const app = new Hono();
   app.route(
     "/api/auth",

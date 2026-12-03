@@ -1,4 +1,5 @@
 import { notFound } from "../lib/errors.js";
+import { executeD1Batch, insertRows } from "../lib/d1.js";
 import type { Db } from "../lib/prisma.js";
 import { clampInt, fence, newId } from "../lib/util.js";
 import type { InterviewEvaluation, InterviewReport, InterviewSession } from "../schemas/domain.js";
@@ -11,7 +12,7 @@ Write 5 interview questions for the given role, ordered from warm-up to hardest,
 Each question must be self-contained, answerable in 10-15 minutes, and have a "followUp" probing a deeper trade-off. Do not include answers or hints. Vary topics (no duplicates).`;
 
 export async function startInterview(
-  deps: { db: Db; ai: AIService },
+  deps: { db: Db; d1: D1Database; ai: AIService },
   userId: string,
   input: { role: string },
 ): Promise<InterviewSession> {
@@ -37,25 +38,29 @@ export async function startInterview(
     followUp: q.followUp,
   }));
 
-  const session = await deps.db.interviewSession.create({
-    data: {
-      id: sessionId,
-      userId,
-      role: input.role,
-      questions: {
-        create: questions.map((q) => ({
-          id: q.id,
-          position: q.index,
-          topic: q.topic,
-          difficulty: q.difficulty,
-          prompt: q.prompt,
-          followUp: q.followUp,
-        })),
-      },
-    },
-  });
+  const startedAt = new Date();
+  await executeD1Batch(deps.d1, [
+    ...insertRows(deps.d1, {
+      table: "InterviewSession",
+      columns: ["id", "userId", "role", "startedAt"],
+      rows: [[sessionId, userId, input.role, startedAt.toISOString()]],
+    }),
+    ...insertRows(deps.d1, {
+      table: "InterviewQuestion",
+      columns: ["id", "sessionId", "position", "topic", "difficulty", "prompt", "followUp"],
+      rows: questions.map((question) => [
+        question.id,
+        sessionId,
+        question.index,
+        question.topic,
+        question.difficulty,
+        question.prompt,
+        question.followUp,
+      ]),
+    }),
+  ]);
 
-  return { id: session.id, role: session.role, startedAt: session.startedAt.toISOString(), questions };
+  return { id: sessionId, role: input.role, startedAt: startedAt.toISOString(), questions };
 }
 
 const EVAL_SYSTEM = `You are a strict but fair technical interviewer scoring a candidate's answer.
@@ -64,7 +69,7 @@ Calibration: 90+ is excellent and complete; 70-89 is solid with small gaps; 50-6
 "feedback" must be specific: say what was right, what was missing or wrong, and the single most valuable improvement. "followUp" is the next probing question, adapted to the answer's weakest point.`;
 
 export async function evaluateAnswer(
-  deps: { db: Db; ai: AIService },
+  deps: { db: Db; d1: D1Database; ai: AIService },
   userId: string,
   input: { questionId: string; answer: string; code: string },
 ): Promise<InterviewEvaluation> {
@@ -91,11 +96,18 @@ export async function evaluateAnswer(
 
   const score = clampInt(ai.score, 0, 100);
   const previous = await deps.db.interviewAnswer.findUnique({ where: { questionId: question.id } });
-  await deps.db.interviewAnswer.upsert({
-    where: { questionId: question.id },
-    create: { questionId: question.id, answer: input.answer, code: input.code, score, feedback: ai.feedback },
-    update: { answer: input.answer, code: input.code, score, feedback: ai.feedback },
-  });
+  await deps.d1
+    .prepare(
+      `INSERT INTO "InterviewAnswer" ("id", "questionId", "answer", "code", "score", "feedback")
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT("questionId") DO UPDATE SET
+         "answer" = excluded."answer",
+         "code" = excluded."code",
+         "score" = excluded."score",
+         "feedback" = excluded."feedback"`,
+    )
+    .bind(newId("ans"), question.id, input.answer, input.code, score, ai.feedback)
+    .run();
 
   const meta = {
     label: `Answered: ${question.topic}`,
@@ -105,10 +117,15 @@ export async function evaluateAnswer(
   };
   if (previous) {
     // Re-answering replaces the earlier event so activity is not double-counted.
-    await deps.db.activityEvent.updateMany({
-      where: { userId, kind: "INTERVIEW_ANSWER", meta: { path: ["questionId"], equals: question.id } },
-      data: { score, topic: question.topic, meta },
-    });
+    await deps.d1
+      .prepare(
+        `UPDATE "ActivityEvent"
+         SET "score" = ?, "topic" = ?, "meta" = ?
+         WHERE "userId" = ? AND "kind" = ?
+           AND json_extract("meta", '$.questionId') = ?`,
+      )
+      .bind(score, question.topic, JSON.stringify(meta), userId, "INTERVIEW_ANSWER", question.id)
+      .run();
   } else {
     await recordActivity(deps.db, userId, { kind: "INTERVIEW_ANSWER", topic: question.topic, score, meta });
   }

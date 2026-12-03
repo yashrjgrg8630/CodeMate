@@ -9,7 +9,6 @@ import type {
   GenerateRequest,
   GenerateResponse,
 } from "../src/services/ai/transport.js";
-import { DEFAULT_TEST_DATABASE_URL } from "./global-setup.js";
 
 export const ORIGIN = "http://localhost:3000";
 
@@ -17,7 +16,6 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
   return loadEnv({
     NODE_ENV: "test",
     PORT: "8787",
-    DATABASE_URL: process.env.TEST_DATABASE_URL ?? DEFAULT_TEST_DATABASE_URL,
     FRONTEND_ORIGIN: ORIGIN,
     JWT_ACCESS_SECRET: "test-secret-test-secret-test-secret-1234",
     GEMINI_API_KEY: "test-key",
@@ -599,15 +597,48 @@ export interface Ctx {
 }
 
 let sharedDb: Db | undefined;
+let sharedD1: D1Database | undefined;
+
+function getD1(): D1Database {
+  const d1 = globalThis.__codemateD1;
+  if (!d1) throw new Error("The Miniflare D1 test binding has not been initialized.");
+  return d1;
+}
+
 export function getDb(): Db {
-  sharedDb ??= createPrisma(
-    process.env.TEST_DATABASE_URL ?? DEFAULT_TEST_DATABASE_URL,
-  );
+  const d1 = getD1();
+  if (sharedD1 !== d1 || !sharedDb) {
+    sharedD1 = d1;
+    sharedDb = createPrisma(d1);
+    globalThis.__codemateDb = sharedDb;
+  }
   return sharedDb;
 }
 
 export async function resetDb(): Promise<void> {
-  await getDb().$executeRawUnsafe('TRUNCATE TABLE "User" CASCADE');
+  const tables = [
+    "InterviewAnswer",
+    "InterviewQuestion",
+    "RoadmapProblem",
+    "RoadmapTask",
+    "Benchmark",
+    "OptimizationCandidate",
+    "RefreshToken",
+    "AiCallLog",
+    "ActivityEvent",
+    "CodeReview",
+    "InterviewSession",
+    "Roadmap",
+    "Analysis",
+    "Optimization",
+    "Conversion",
+    "HistoryItem",
+    "JobAnalysis",
+    "User",
+  ];
+  for (const table of tables) {
+    await getDb().$executeRawUnsafe(`DELETE FROM "${table}"`);
+  }
 }
 
 export function createCtx(
@@ -618,7 +649,7 @@ export function createCtx(
   const db = getDb();
   const transport = new FakeTransport();
   const ai = new AIService(env, transport, db);
-  const app = createApp({ env, db, ai, ...(fetchImpl ? { fetchImpl } : {}) });
+  const app = createApp({ env, db, d1: getD1(), ai, ...(fetchImpl ? { fetchImpl } : {}) });
   return { app, db, env, transport, ai };
 }
 

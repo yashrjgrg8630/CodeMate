@@ -1,7 +1,7 @@
 # CodeMate AI — Backend
 
-Production backend for the CodeMate AI frontend (React / TanStack Start). It replaces the frontend's mock service layer with a real API.
-Node 20+ · TypeScript (strict, no `any`) · Hono · PostgreSQL + Prisma · Zod · **Google Gemini** (via `@google/genai`).
+Backend API for the CodeMate AI frontend (React / TanStack Start), deployed as a Cloudflare Worker with Cloudflare D1.
+TypeScript (strict, no `any`) · Hono · SQLite/D1 + Prisma · Zod · **Google Gemini** (via `@google/genai`).
 
 ```
 src/
@@ -12,40 +12,52 @@ src/
   services/*.ts            analysis, optimization(+verify), conversion, benchmark, career, live interview, roadmap, history, stats, auth
   routes/auth.ts, api.ts   HTTP layer
   middleware/              auth cookie guard, rate limiting, origin (CSRF) guard, request id
-prisma/                    schema + migrations
-tests/                     119 integration + unit tests (real Postgres, fake Gemini transport)
+prisma/                    SQLite schema, D1 migrations, and retained PostgreSQL migration history
+tests/                     integration + unit tests (Miniflare D1, fake Gemini transport)
 ```
 
 ## Quick start
 
 ```bash
-cp .env.example .env            # set GEMINI_API_KEY and JWT_ACCESS_SECRET (openssl rand -base64 48)
-npm install
-npm run db:up                   # Postgres 16 via docker compose
-npm run prisma:generate
-npm run prisma:deploy           # applies all pending migrations
-npm run dev                     # http://localhost:8787  (GET /health)
+Copy-Item .dev.vars.example .dev.vars  # add a local Gemini key and a random JWT secret
 ```
 
-Tests (need Postgres running; they create and rebuild a separate `codemate_test` database):
+Set `DATABASE_URL=file:./dev.db` in the ignored `.env` for Prisma CLI tooling, then run:
+
+```bash
+npm install
+npm run prisma:generate
+npm run d1:migrate:local         # local Wrangler D1 only; never applies remotely
+npm run dev                      # http://localhost:8787 (GET /health)
+```
+
+Tests run against an isolated Miniflare D1 database; PostgreSQL and Docker are not required:
 
 ```bash
 npm test
 npm run typecheck
 ```
 
-Production: `npm run build && npm start` (reads `.env` via `--env-file`; set `NODE_ENV=production` so cookies are `Secure`).
+`npm run build` generates Prisma Client, type-checks, and runs a Wrangler dry-run. It does not deploy or apply a remote D1 migration. Production runs on the existing Cloudflare Worker and D1 database; use `npx wrangler deploy` from this directory only when deployment is explicitly requested.
 
-> **Verify migrations once.** The migration SQL in `prisma/migrations` was generated from `schema.prisma` by a script
-> (Prisma's schema engine could not be downloaded in the environment I built this in). After `prisma:deploy`, confirm there is no drift:
-> `npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code`
-> (exit code 0 = identical). If it reports differences, run `npx prisma migrate dev --name sync` and commit the result.
+The PostgreSQL files under `prisma/migrations` are retained as source/history for the existing database backup. Only `prisma/d1-migrations` is applied to D1.
 
 ## Environment
 
-See `.env.example` (every variable is documented). Required: `DATABASE_URL`, `FRONTEND_ORIGIN`, `JWT_ACCESS_SECRET` (≥32 chars), `GEMINI_API_KEY`. Live voice interviews use `GEMINI_LIVE_MODEL` (defaults to `gemini-3.8-live`) and require that the key has access to Gemini Live. The backend provisions a single-use, short-lived, configuration-locked token for each authenticated call; the browser connects using Gemini Live's `v1alpha` API, and the long-lived API key never reaches the browser.
+`wrangler.jsonc` defines the `DB` binding and non-secret production defaults. Local secrets go in the ignored `.dev.vars` file; Cloudflare Worker secrets are intentionally not committed. Required runtime values: `JWT_ACCESS_SECRET` (≥32 chars), `GEMINI_API_KEY`, and `FRONTEND_ORIGIN`. `DATABASE_URL=file:./dev.db` in the ignored `.env` is for Prisma CLI tooling only; Worker requests use the D1 binding. Live voice interviews use `GEMINI_LIVE_MODEL` (defaults to `gemini-3.8-live`) and require that the key has access to Gemini Live. The backend provisions a single-use, short-lived, configuration-locked token for each authenticated call; the browser connects using Gemini Live's `v1alpha` API, and the long-lived API key never reaches the browser.
 `GEMINI_MODEL` defaults to `gemini-flash-lite-latest`. All text and code-execution features use Gemini; `GEMINI_EXEC_MODEL` may select a separate Gemini model for code execution.
 Google OAuth is optional: leave `GOOGLE_*` blank to disable it (`/api/auth/google` then returns 404).
+
+## PostgreSQL snapshot import
+
+The checked-in D1 migration creates the schema only. The verified PostgreSQL snapshot was imported into the existing remote D1 database during the migration. Keep the original PostgreSQL service and backup unchanged; do not repeat the remote import. To validate a retained snapshot against an isolated local D1 database, extract it outside the repository, then run:
+
+```powershell
+npm run d1:prepare-import -- --input <extracted-snapshot-directory> --output <path-outside-repository>\codemate-d1-import.sql
+npx wrangler d1 execute codemate-db --local --file <path-outside-repository>\codemate-d1-import.sql --persist-to <local-d1-state-directory>
+```
+
+The converter verifies every archive checksum and row count, preserves all application tables in foreign-key order, and excludes only PostgreSQL's `_prisma_migrations` bookkeeping table. Use only `--local` for validation; never point this command at production D1 without an explicit migration plan and approval.
 
 ## API
 
@@ -91,7 +103,7 @@ Additive fields (ignored by old code): `BenchmarkResult.notes`, `DSARoadmap.id`.
 - CORS allows `FRONTEND_ORIGIN` and this app's HTTPS Cloudflare Pages host (`codemate-ai.pages.dev`) and deployment subdomains; other origins are rejected for state-changing requests. Pages proxies `/api/*` through its Worker, so browser cookies are host-only and first-party there; direct cross-site auth requests retain `SameSite=None; Secure`, while normal same-site requests use `SameSite=Lax`.
 - Google OAuth uses a validated Pages `returnTo` origin, or the validated Pages request origin when `returnTo` is absent, for its callback URI. That exact URI is stored in signed OAuth state and reused during code exchange.
 * bcrypt passwords (72-byte cap enforced), constant-time-ish login (dummy compare for unknown emails), rate limits on auth, secure headers, 256 KB body cap.
-* Google sign-in requires a *verified* Google email. Linking Google to an existing password account **deletes that account's password and revokes its sessions**
+* Google sign-in requires a *verified* Google email. Linking Google to an existing password account preserves its password and revokes its existing sessions
   (signup does not verify email, so a squatter could otherwise keep access).
 
 ## Known limitations (read these)

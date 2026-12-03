@@ -1,5 +1,12 @@
-## Deploying this project
-This project is hosted on Antideploy. The application id is in .antideploy.json.
-When the user asks to ship or update it, deploy to Antideploy: follow https://antideploy.com/agent.md,
-or use the Antideploy tools if they are installed. Do not set up another host unless the user asks.
-The account token lives in ~/.antideploy/config.json, outside this repo. Never write it into the project.
+## Production deployment
+The production frontend is the existing Cloudflare Pages project `codemate-ai` at
+`https://codemate-ai.pages.dev`. The backend is the existing Cloudflare Worker
+`codemate-backend` at `https://codemate-backend.rajx1110.workers.dev`, backed by the existing D1
+database `codemate-db` through binding `DB`.
+
+Deploy only to those existing Cloudflare projects when explicitly requested. Do not create another
+app, change plans, import or modify production data, or remove the retained Antideploy services
+unless the user explicitly authorizes that action. Keep the Pages `VITE_API_URL` production and
+preview values pointed at the Worker. Never print or commit secret values, actual `.env` files,
+backups, or generated data exports. Placeholder-only example templates (such as `.env.example`)
+may be committed; actual `.env`, `.env.production`, and `.dev.vars` files must not be.

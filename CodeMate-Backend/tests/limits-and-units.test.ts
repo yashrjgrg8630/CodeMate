@@ -300,7 +300,7 @@ describe("units", () => {
 
   it("loadEnv reports every problem and treats blanks as unset", () => {
     expect(() => loadEnv({ NODE_ENV: "test" })).toThrow(
-      /DATABASE_URL[\s\S]*FRONTEND_ORIGIN[\s\S]*JWT_ACCESS_SECRET[\s\S]*GEMINI_API_KEY/,
+      /FRONTEND_ORIGIN[\s\S]*JWT_ACCESS_SECRET[\s\S]*GEMINI_API_KEY/,
     );
     expect(() => testEnv({ JWT_ACCESS_SECRET: "short" })).toThrow(
       /at least 32/,

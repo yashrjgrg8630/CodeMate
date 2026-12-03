@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { proxyApiRequest } from "../server/api-proxy.ts";
 
-const backendUrl = "https://codemateproject.antideploy.app";
+const backendUrl = "https://codemate-backend.rajx1110.workers.dev";
 
 test("forwards origin and cookies and rewrites backend cookies as host-only", async () => {
   const pagesOrigin = "https://355a6170.codemate-ai.pages.dev";
@@ -22,11 +22,11 @@ test("forwards origin and cookies and rewrites backend cookies as host-only", as
   });
   upstreamResponse.headers.append(
     "set-cookie",
-    "cm_oauth=signed-state; Domain=codemateproject.antideploy.app; Path=/api/auth/google; HttpOnly; SameSite=Lax",
+    "cm_oauth=signed-state; Domain=codemate-backend.rajx1110.workers.dev; Path=/api/auth/google; HttpOnly; SameSite=Lax",
   );
   upstreamResponse.headers.append(
     "set-cookie",
-    "cm_access=access-token; Domain=codemateproject.antideploy.app; Path=/; HttpOnly; Secure; SameSite=None",
+    "cm_access=access-token; Domain=codemate-backend.rajx1110.workers.dev; Path=/; HttpOnly; Secure; SameSite=None",
   );
   let forwardedHeaders = new Headers();
   let redirectMode;

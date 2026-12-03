@@ -30,12 +30,11 @@ Create `.env.local` in this project with:
 VITE_API_URL=http://localhost:8787
 ```
 
-In the backend project, install dependencies and configure its ignored `.env` with a PostgreSQL
-`DATABASE_URL`, a private `JWT_ACCESS_SECRET` (at least 32 characters), a `GEMINI_API_KEY`, and
-`FRONTEND_ORIGIN=http://localhost:5173`. PostgreSQL must already be running; do not start a
-container or database service without approval. Follow the backend README's Prisma client
-generation and migration instructions, then start it with `npm run dev`. Start this frontend in a
-separate terminal with `npm run dev -- --port 5173 --strictPort`.
+In the backend project, configure the ignored `.dev.vars` with a private `JWT_ACCESS_SECRET` (at
+least 32 characters) and a `GEMINI_API_KEY`, and set `DATABASE_URL=file:./dev.db` in the ignored
+`.env` for Prisma CLI tooling. Apply the schema to local D1 with `npm run d1:migrate:local`, then
+start it with `npm run dev`. Start this frontend in a separate terminal with
+`npm run dev -- --port 5173 --strictPort`.
 
 Open `http://localhost:5173`, then sign in or create an account. Feature requests use the
 authenticated backend session and account data is persisted by the API. Resume uploads accept
@@ -46,11 +45,12 @@ Cloudflare Pages production builds run `npm run build` from this directory with 
 output directory. Nitro detects the Pages environment, builds its SSR worker, and keeps client
 assets and route handling in the same deployment. The build emits the module entry TanStack needs
 during prerender preview; it does not replace the worker with static files.
-Set the public build variable `VITE_API_URL` to `https://codemateproject.antideploy.app` for both
-Production and Preview in the existing Cloudflare Pages project. The tracked `.env.production`
-already contains this value. On Pages, browser API calls stay on the Pages origin and the Nitro
-Worker forwards `/api/*` to this backend, forwarding cookies and removing the backend cookie
-`Domain` attribute so authentication cookies are first-party to the Pages host.
+Set the public build variable `VITE_API_URL` to
+`https://codemate-backend.rajx1110.workers.dev` for both Production and Preview in the existing
+Cloudflare Pages project. On Pages, browser API
+calls stay on the Pages origin and the Nitro Worker forwards `/api/*` to this Worker, forwarding
+cookies and removing the backend cookie `Domain` attribute so authentication cookies are first-party
+to the Pages host.
 
 For Google OAuth on the production Pages domain, register this exact authorized redirect URI in
 Google Cloud Console:
@@ -59,10 +59,9 @@ Each Pages preview hostname needs its own exact URI too; Google OAuth does not s
 redirect URIs. The backend derives the callback from the validated Pages return URL and retains it
 in signed OAuth state so the code exchange uses the same URI.
 
-For Antideploy's existing static hosting, use `npm run build:antideploy`; it prepares the SPA shell
-in `dist`. The `codemate-ai.antideploy.app` frontend falls back to
-`https://codemateproject.antideploy.app` when `VITE_API_URL` is not injected by the static host;
-an explicitly configured `VITE_API_URL` still takes precedence.
+`npm run build:antideploy` remains only for legacy static-host compatibility; it is not the
+production deployment path. The old Antideploy frontend and backend remain reachable and must not
+be removed until separately approved and manually checked.
 
 ## Built with
 

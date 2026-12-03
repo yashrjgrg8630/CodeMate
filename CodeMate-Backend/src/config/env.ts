@@ -5,9 +5,9 @@ const optionalString = z.string().optional();
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
-  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   FRONTEND_ORIGIN: z.string().url().transform((v) => v.replace(/\/+$/, "")),
   TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).optional(),
 
   JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).default(900),
@@ -41,7 +41,7 @@ const schema = z.object({
 export type Env = z.output<typeof schema>;
 
 /** Parses env vars. Blank values (e.g. `GOOGLE_CLIENT_ID=`) are treated as unset. */
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+export function loadEnv(source: Readonly<Record<string, unknown>>): Env {
   const cleaned: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) {
     if (typeof value === "string" && value.trim() !== "") cleaned[key] = value.trim();

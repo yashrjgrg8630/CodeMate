@@ -1,4 +1,3 @@
-import type { ActivityKind } from "@prisma/client";
 import type { Db } from "../lib/prisma.js";
 import { clampInt, relativeTime } from "../lib/util.js";
 import type {
@@ -7,6 +6,7 @@ import type {
   ProgressRange,
   ProgressReport,
 } from "../schemas/domain.js";
+import { parseActivityKind, type ActivityKind } from "./activity.js";
 
 /** Most specific first: "Arrays / Sliding Window" must land on Sliding Window, not Arrays. */
 const TOPIC_RULES: { name: string; re: RegExp }[] = [
@@ -113,12 +113,13 @@ const mean = (values: number[]): number | null =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 
 async function loadEvents(db: Db, userId: string): Promise<EventRow[]> {
-  return db.activityEvent.findMany({
+  const rows = await db.activityEvent.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
     take: 1000,
     select: { id: true, kind: true, topic: true, score: true, createdAt: true, meta: true },
   });
+  return rows.map((row) => ({ ...row, kind: parseActivityKind(row.kind) }));
 }
 
 interface TopicMetric {
@@ -396,14 +397,17 @@ export async function getProgress(
     if (optimizedLater) bugsFixed += metaNum(analysisEvent, "bugCount");
   }
 
+  const chronological = (left: EventRow, right: EventRow): number =>
+    left.createdAt.getTime() - right.createdAt.getTime() || left.id.localeCompare(right.id);
   const reportNumbers = new Map(
     events
       .filter((event) => event.kind === "INTERVIEW_REPORT" && event.score !== null)
+      .sort(chronological)
       .map((event, index) => [event.id, index + 1]),
   );
-  const reports = eventsInRange.filter(
-    (event) => event.kind === "INTERVIEW_REPORT" && event.score !== null,
-  );
+  const reports = eventsInRange
+    .filter((event) => event.kind === "INTERVIEW_REPORT" && event.score !== null)
+    .sort(chronological);
   const interviewPerformance = reports
     .map((event) => ({
       session: `S${reportNumbers.get(event.id) ?? 1}`,

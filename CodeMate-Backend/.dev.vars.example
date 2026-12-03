@@ -1,0 +1,7 @@
+JWT_ACCESS_SECRET=replace-with-at-least-32-random-characters
+GEMINI_API_KEY=replace-with-a-Gemini-API-key
+FRONTEND_ORIGIN=http://localhost:5173
+
+# Optional Google OAuth settings. Leave blank to disable Google sign-in locally.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

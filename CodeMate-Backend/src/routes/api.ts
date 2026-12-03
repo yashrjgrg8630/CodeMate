@@ -75,6 +75,7 @@ import { getDashboard, getProgress } from "../services/stats.js";
 export interface ApiRouteDeps {
   env: Env;
   db: Db;
+  d1: D1Database;
   ai: AIService;
   auth: AuthService;
   limiter: MemoryRateLimiter;
@@ -83,9 +84,9 @@ export interface ApiRouteDeps {
 }
 
 export function createApiRoutes(deps: ApiRouteDeps): Hono<AppBindings> {
-  const { env, db, ai } = deps;
+  const { env, db, d1, ai } = deps;
   const app = new Hono<AppBindings>();
-  const svc = { db, ai, fetchImpl: deps.fetchImpl };
+  const svc = { db, d1, ai, fetchImpl: deps.fetchImpl };
 
   app.use("*", requireAuth(deps.auth));
 
@@ -213,7 +214,7 @@ export function createApiRoutes(deps: ApiRouteDeps): Hono<AppBindings> {
   app.post("/interview/live/complete", ...aiGuard, async (c) => {
     const body = await parseBody(c, liveInterviewCompleteBody);
     return c.json(
-      await completeLiveInterview({ db, ai }, c.get("userId"), body),
+      await completeLiveInterview({ db, d1, ai }, c.get("userId"), body),
     );
   });
   app.post("/interview/live/abandon", async (c) => {
@@ -261,7 +262,7 @@ export function createApiRoutes(deps: ApiRouteDeps): Hono<AppBindings> {
     return c.json(await generateRoadmap(svc, c.get("userId"), body));
   });
   app.get("/roadmap/latest", async (c) =>
-    c.json(await latestRoadmap(db, c.get("userId"), deps.fetchImpl)),
+    c.json(await latestRoadmap(db, d1, c.get("userId"), deps.fetchImpl)),
   );
   app.patch("/roadmap/:roadmapId/problems/:problemId", async (c) => {
     const body = await parseBody(c, roadmapProblemPatch);

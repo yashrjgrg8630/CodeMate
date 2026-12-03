@@ -1,4 +1,5 @@
 import { AppError, notFound } from "../lib/errors.js";
+import { executeD1Batch, insertRows } from "../lib/d1.js";
 import type { Db } from "../lib/prisma.js";
 import { clampInt, fence, newId, toJson } from "../lib/util.js";
 import type {
@@ -326,7 +327,7 @@ function assemble(
 }
 
 export async function generateRoadmap(
-  deps: { db: Db; ai: AIService; fetchImpl?: typeof fetch },
+  deps: { db: Db; d1: D1Database; ai: AIService; fetchImpl?: typeof fetch },
   userId: string,
   input: {
     targetRole: string;
@@ -530,6 +531,7 @@ Every practice problem must come from one of the preferred coding platforms abov
       completed: carried.get(p.id)?.completed ?? false,
       inRevision: carried.get(p.id)?.inRevision ?? false,
       completedAt: carried.get(p.id)?.completed ? new Date() : null,
+      updatedAt: new Date(),
     })),
   );
   const taskRows = topics.flatMap((topic) =>
@@ -538,22 +540,41 @@ Every practice problem must come from one of the preferred coding platforms abov
       taskId: task.id,
       topicName: topic.name,
       completed: carriedTasks.get(task.id) ?? false,
+      updatedAt: new Date(),
     })),
   );
 
-  await deps.db.$transaction([
-    deps.db.roadmap.create({
-      data: {
-        id: roadmapId,
-        userId,
-        targetRole: input.targetRole,
-        level: input.currentLevel,
-        weeks: input.weeks,
-        payload: toJson(payload),
-      },
+  const createdAt = new Date().toISOString();
+  await executeD1Batch(deps.d1, [
+    deps.d1
+      .prepare(
+        'INSERT INTO "Roadmap" ("id", "userId", "targetRole", "level", "weeks", "payload", "createdAt") VALUES (?, ?, ?, ?, ?, ?, ?)',
+      )
+      .bind(roadmapId, userId, input.targetRole, input.currentLevel, input.weeks, JSON.stringify(payload), createdAt),
+    ...insertRows(deps.d1, {
+      table: "RoadmapProblem",
+      columns: ["roadmapId", "problemId", "topicName", "completed", "inRevision", "completedAt", "updatedAt"],
+      rows: rows.map((row) => [
+        row.roadmapId,
+        row.problemId,
+        row.topicName,
+        row.completed ? 1 : 0,
+        row.inRevision ? 1 : 0,
+        row.completedAt?.toISOString() ?? null,
+        row.updatedAt.toISOString(),
+      ]),
     }),
-    deps.db.roadmapProblem.createMany({ data: rows }),
-    deps.db.roadmapTask.createMany({ data: taskRows }),
+    ...insertRows(deps.d1, {
+      table: "RoadmapTask",
+      columns: ["roadmapId", "taskId", "topicName", "completed", "updatedAt"],
+      rows: taskRows.map((row) => [
+        row.roadmapId,
+        row.taskId,
+        row.topicName,
+        row.completed ? 1 : 0,
+        row.updatedAt.toISOString(),
+      ]),
+    }),
   ]);
 
   await recordActivity(deps.db, userId, {
@@ -581,6 +602,7 @@ Every practice problem must come from one of the preferred coding platforms abov
 
 export async function latestRoadmap(
   db: Db,
+  d1: D1Database,
   userId: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<DSARoadmap> {
@@ -615,13 +637,26 @@ export async function latestRoadmap(
       completed: false,
       inRevision: false,
       completedAt: null,
+      updatedAt: new Date(),
     }));
-    await db.$transaction([
-      db.roadmap.update({
-        where: { id: roadmap.id },
-        data: { payload: toJson(payload) },
+    await executeD1Batch(d1, [
+      d1
+        .prepare('UPDATE "Roadmap" SET "payload" = ? WHERE "id" = ?')
+        .bind(JSON.stringify(payload), roadmap.id),
+      ...insertRows(d1, {
+        table: "RoadmapProblem",
+        columns: ["roadmapId", "problemId", "topicName", "completed", "inRevision", "completedAt", "updatedAt"],
+        rows: rows.map((row) => [
+          row.roadmapId,
+          row.problemId,
+          row.topicName,
+          row.completed ? 1 : 0,
+          row.inRevision ? 1 : 0,
+          null,
+          row.updatedAt.toISOString(),
+        ]),
+        ignoreDuplicates: true,
       }),
-      db.roadmapProblem.createMany({ data: rows, skipDuplicates: true }),
     ]);
     completions = [...roadmap.completions, ...rows];
   }
@@ -685,7 +720,7 @@ export async function setProblemState(
       where: {
         userId,
         kind: "ROADMAP_PROGRESS",
-        meta: { path: ["problemId"], equals: problemId },
+        meta: { path: "$.problemId", equals: problemId },
       },
     });
   }
@@ -748,7 +783,7 @@ export async function setTaskState(
       where: {
         userId,
         kind: "ROADMAP_PROGRESS",
-        meta: { path: ["taskId"], equals: taskId },
+        meta: { path: "$.taskId", equals: taskId },
       },
     });
   }

@@ -7,7 +7,7 @@ import type { Env } from "./config/env.js";
 import { AppError } from "./lib/errors.js";
 import { isAllowedFrontendOrigin } from "./lib/frontend-origin.js";
 import type { AppBindings } from "./lib/http.js";
-import { logger } from "./lib/logger.js";
+import { configureLogger, logger } from "./lib/logger.js";
 import type { Db } from "./lib/prisma.js";
 import { clientIp, MemoryRateLimiter, rateLimit } from "./middleware/rate-limit.js";
 import { noStore, originGuard, requestId } from "./middleware/security.js";
@@ -19,16 +19,18 @@ import { AuthService } from "./services/auth.js";
 export interface AppDeps {
   env: Env;
   db: Db;
+  d1: D1Database;
   ai: AIService;
   /** Injectable for tests (Google OAuth token exchange). */
   fetchImpl?: typeof fetch;
 }
 
 export function createApp(deps: AppDeps): Hono<AppBindings> {
-  const { env, db, ai } = deps;
+  const { env, db, d1, ai } = deps;
+  configureLogger(env.NODE_ENV, env.LOG_LEVEL);
   const app = new Hono<AppBindings>();
   const limiter = new MemoryRateLimiter();
-  const auth = new AuthService(env, db);
+  const auth = new AuthService(env, db, d1);
 
   const isAllowedOrigin = (origin: string): boolean => {
     if (isAllowedFrontendOrigin(origin, env.FRONTEND_ORIGIN)) return true;
@@ -79,7 +81,7 @@ export function createApp(deps: AppDeps): Hono<AppBindings> {
   app.route("/api/auth", createAuthRoutes({ env, auth, limiter, fetchImpl: deps.fetchImpl ?? fetch }));
   app.route(
     "/api",
-    createApiRoutes({ env, db, ai, auth, limiter, fetchImpl: deps.fetchImpl ?? fetch }),
+    createApiRoutes({ env, db, d1, ai, auth, limiter, fetchImpl: deps.fetchImpl ?? fetch }),
   );
 
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404));

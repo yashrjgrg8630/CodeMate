@@ -1,10 +1,21 @@
 type Level = "debug" | "info" | "warn" | "error";
 const order: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
+let configuredLevel: Level | undefined;
+let configuredEnvironment = "production";
+
+function isLevel(value: string): value is Level {
+  return value in order;
+}
+
+export function configureLogger(environment: string, level?: string): void {
+  configuredEnvironment = environment;
+  configuredLevel = level && isLevel(level) ? level : undefined;
+}
 
 function threshold(): number {
-  const configured = process.env.LOG_LEVEL as Level | undefined;
+  const configured = configuredLevel;
   if (configured && configured in order) return order[configured];
-  return process.env.NODE_ENV === "test" ? 100 : order.info;
+  return configuredEnvironment === "test" ? 100 : order.info;
 }
 
 function write(level: Level, msg: string, fields?: Record<string, unknown>): void {

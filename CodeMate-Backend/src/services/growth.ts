@@ -5,10 +5,10 @@
  * number is either a count of stored rows or an average of stored scores, and
  * every recommendation carries the evidence that produced it.
  */
-import type { ActivityKind } from "@prisma/client";
 import type { Db } from "../lib/prisma.js";
 import { clampInt, relativeTime } from "../lib/util.js";
 import type { Analysis } from "../schemas/domain.js";
+import { parseActivityKind, type ActivityKind } from "./activity.js";
 import {
   PLATFORM_PROBLEM_CATALOG,
   normalizeCatalogTitle,
@@ -504,7 +504,7 @@ export interface TwinProfile {
 }
 
 export async function getTwinProfile(db: Db, userId: string, tz = "UTC"): Promise<TwinProfile> {
-  const [events, analyses, optimizations, conversions, sessions, roadmap, job, reviews] =
+  const [rawEvents, analyses, optimizations, conversions, sessions, roadmap, job, reviews] =
     await Promise.all([
       db.activityEvent.findMany({
         where: { userId },
@@ -539,6 +539,7 @@ export async function getTwinProfile(db: Db, userId: string, tz = "UTC"): Promis
         select: { overall: true, verdict: true, createdAt: true },
       }),
     ]);
+  const events = rawEvents.map((event) => ({ ...event, kind: parseActivityKind(event.kind) }));
 
   const completions = roadmap?.completions ?? [];
   const signals = topicSignals(events, completions);
@@ -776,7 +777,7 @@ export async function getWeeklyGrowth(db: Db, userId: string, tz = "UTC"): Promi
   const weekAgo = daysAgo(7, now);
   const twoWeeksAgo = daysAgo(14, now);
 
-  const [allEvents, analyses, roadmap, reviews, weaknesses] = await Promise.all([
+  const [rawEvents, analyses, roadmap, reviews, weaknesses] = await Promise.all([
     db.activityEvent.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -800,6 +801,7 @@ export async function getWeeklyGrowth(db: Db, userId: string, tz = "UTC"): Promi
     }),
     detectWeaknesses(db, userId),
   ]);
+  const allEvents = rawEvents.map((event) => ({ ...event, kind: parseActivityKind(event.kind) }));
 
   const completions = roadmap?.completions ?? [];
   const current = allEvents.filter((event) => event.createdAt >= weekAgo);
@@ -1005,7 +1007,7 @@ export async function getAdaptivePractice(
   db: Db,
   userId: string,
 ): Promise<{ cards: PracticeCard[]; reason: string }> {
-  const [events, roadmap] = await Promise.all([
+  const [rawEvents, roadmap] = await Promise.all([
     db.activityEvent.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -1018,6 +1020,7 @@ export async function getAdaptivePractice(
       include: { completions: true },
     }),
   ]);
+  const events = rawEvents.map((event) => ({ ...event, kind: parseActivityKind(event.kind) }));
 
   const completions = roadmap?.completions ?? [];
   const signals = new Map(topicSignals(events, completions).map((s) => [s.topic, s]));

@@ -4,6 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { User } from "@prisma/client";
 import type { Env } from "../config/env.js";
 import { AppError, conflict, unauthorized } from "../lib/errors.js";
+import { insertRowsWhen } from "../lib/d1.js";
 import type { Db } from "../lib/prisma.js";
 import { newId, sha256 } from "../lib/util.js";
 import type { PublicUser } from "../schemas/domain.js";
@@ -31,7 +32,11 @@ export class AuthService {
   private readonly secret: Uint8Array;
   private dummyHash: Promise<string> | undefined;
 
-  constructor(private readonly env: Env, private readonly db: Db) {
+  constructor(
+    private readonly env: Env,
+    private readonly db: Db,
+    private readonly d1: D1Database,
+  ) {
     this.secret = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
   }
 
@@ -165,6 +170,18 @@ export class AuthService {
     );
   }
 
+  private newRefresh(userId: string, familyId: string) {
+    const token = randomBytes(48).toString("base64url");
+    return {
+      token,
+      id: newId("rt"),
+      userId,
+      familyId,
+      tokenHash: sha256(token),
+      expiresAt: this.refreshExpiry(),
+    };
+  }
+
   async startSession(userId: string): Promise<SessionTokens> {
     return this.issueRefresh(userId, newId("fam"));
   }
@@ -173,18 +190,22 @@ export class AuthService {
     userId: string,
     familyId: string,
   ): Promise<SessionTokens> {
-    const refreshToken = randomBytes(48).toString("base64url");
-    await this.db.refreshToken.create({
-      data: {
-        userId,
-        familyId,
-        tokenHash: sha256(refreshToken),
-        expiresAt: this.refreshExpiry(),
-      },
-    });
+    const refresh = this.newRefresh(userId, familyId);
+    await this.d1
+      .prepare(
+        'INSERT INTO "RefreshToken" ("id", "userId", "familyId", "tokenHash", "expiresAt") VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        refresh.id,
+        refresh.userId,
+        refresh.familyId,
+        refresh.tokenHash,
+        refresh.expiresAt.toISOString(),
+      )
+      .run();
     return {
       accessToken: await this.signAccess(userId, familyId),
-      refreshToken,
+      refreshToken: refresh.token,
     };
   }
 
@@ -198,10 +219,12 @@ export class AuthService {
     if (!row) throw unauthorized("Invalid refresh token.");
 
     if (row.revokedAt) {
-      await this.db.refreshToken.updateMany({
-        where: { familyId: row.familyId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      await this.d1
+        .prepare(
+          'UPDATE "RefreshToken" SET "revokedAt" = ? WHERE "familyId" = ? AND "revokedAt" IS NULL',
+        )
+        .bind(new Date().toISOString(), row.familyId)
+        .run();
       throw unauthorized(
         "Refresh token was already used. Please sign in again.",
       );
@@ -209,34 +232,56 @@ export class AuthService {
     if (row.expiresAt <= new Date())
       throw unauthorized("Refresh token expired. Please sign in again.");
 
-    const claimed = await this.db.refreshToken.updateMany({
-      where: { id: row.id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    if (claimed.count !== 1) {
+    const user = await this.db.user.findUnique({ where: { id: row.userId } });
+    if (!user) throw unauthorized("Account no longer exists.");
+
+    const refresh = this.newRefresh(user.id, row.familyId);
+    const revokedAt = new Date().toISOString();
+    const results = await this.d1.batch([
+      this.d1
+        .prepare(
+          'UPDATE "RefreshToken" SET "revokedAt" = ?, "replacedById" = ? WHERE "id" = ? AND "revokedAt" IS NULL',
+        )
+        .bind(revokedAt, refresh.id, row.id),
+      ...insertRowsWhen(this.d1, {
+        table: "RefreshToken",
+        columns: ["id", "userId", "familyId", "tokenHash", "expiresAt"],
+        rows: [[
+          refresh.id,
+          refresh.userId,
+          refresh.familyId,
+          refresh.tokenHash,
+          refresh.expiresAt.toISOString(),
+        ]],
+        conditionSql:
+          'EXISTS (SELECT 1 FROM "RefreshToken" WHERE "id" = ? AND "replacedById" = ? AND "revokedAt" = ?)',
+        conditionValues: [row.id, refresh.id, revokedAt],
+      }),
+    ]);
+
+    if (results[0]?.meta.changes !== 1) {
       // A concurrent request rotated it first: same outcome as reuse.
-      await this.db.refreshToken.updateMany({
-        where: { familyId: row.familyId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      await this.d1
+        .prepare(
+          'UPDATE "RefreshToken" SET "revokedAt" = ? WHERE "familyId" = ? AND "revokedAt" IS NULL',
+        )
+        .bind(new Date().toISOString(), row.familyId)
+        .run();
       throw unauthorized(
         "Refresh token was already used. Please sign in again.",
       );
     }
+    if (results[1]?.meta.changes !== 1) {
+      throw new Error("Refresh token rotation was not persisted.");
+    }
 
-    const user = await this.db.user.findUnique({ where: { id: row.userId } });
-    if (!user) throw unauthorized("Account no longer exists.");
-
-    const tokens = await this.issueRefresh(user.id, row.familyId);
-    const next = await this.db.refreshToken.findUnique({
-      where: { tokenHash: sha256(tokens.refreshToken) },
-    });
-    if (next)
-      await this.db.refreshToken.update({
-        where: { id: row.id },
-        data: { replacedById: next.id },
-      });
-    return { user, tokens };
+    return {
+      user,
+      tokens: {
+        accessToken: await this.signAccess(user.id, row.familyId),
+        refreshToken: refresh.token,
+      },
+    };
   }
 
   async revoke(rawToken: string | undefined): Promise<void> {
@@ -245,10 +290,12 @@ export class AuthService {
       where: { tokenHash: sha256(rawToken) },
     });
     if (!row) return;
-    await this.db.refreshToken.updateMany({
-      where: { familyId: row.familyId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    await this.d1
+      .prepare(
+        'UPDATE "RefreshToken" SET "revokedAt" = ? WHERE "familyId" = ? AND "revokedAt" IS NULL',
+      )
+      .bind(new Date().toISOString(), row.familyId)
+      .run();
   }
 
   async getUser(userId: string): Promise<User> {
@@ -345,21 +392,20 @@ export class AuthService {
       }
       // Linking Google OAuth to an existing password account: keep the password hash so password
       // login continues to work. Revoke existing sessions for security since auth methods are changing.
-      const [linked] = await this.db.$transaction([
-        this.db.user.update({
-          where: { id: byEmail.id },
-          data: {
-            oauthProvider: "google",
-            oauthSubject: profile.sub,
-            avatarUrl: byEmail.avatarUrl ?? profile.picture ?? null,
-          },
-        }),
-        this.db.refreshToken.updateMany({
-          where: { userId: byEmail.id, revokedAt: null },
-          data: { revokedAt: new Date() },
-        }),
+      const now = new Date().toISOString();
+      await this.d1.batch([
+        this.d1
+          .prepare(
+            'UPDATE "User" SET "oauthProvider" = ?, "oauthSubject" = ?, "avatarUrl" = ?, "updatedAt" = ? WHERE "id" = ?',
+          )
+          .bind("google", profile.sub, byEmail.avatarUrl ?? profile.picture ?? null, now, byEmail.id),
+        this.d1
+          .prepare(
+            'UPDATE "RefreshToken" SET "revokedAt" = ? WHERE "userId" = ? AND "revokedAt" IS NULL',
+          )
+          .bind(now, byEmail.id),
       ]);
-      return linked;
+      return this.db.user.findUniqueOrThrow({ where: { id: byEmail.id } });
     }
 
     return this.db.user.create({
